@@ -1,12 +1,12 @@
 {
-  "updated": "2026-11-28T03:09:28.789Z",
+  "updated": "2026-11-28T03:39:54.743Z",
   "stores": [
     {
       "id": "gplay",
       "name": "Google Play",
       "date": "2026-11-28",
       "days": 1,
-      "rows": 6083
+      "rows": 6091
     },
     {
       "id": "ios",
@@ -18,20 +18,20 @@
   ],
   "status": {
     "gplay": {
-      "last_run": "2026-11-28T03:02:29.424Z",
-      "rows": 6083,
+      "last_run": "2026-11-28T03:30:38.611Z",
+      "rows": 6091,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T03:02:29.424Z"
+      "last_success": "2026-11-28T03:30:38.611Z"
     },
     "ios": {
-      "last_run": "2026-11-28T03:06:59.080Z",
+      "last_run": "2026-11-28T03:37:55.376Z",
       "rows": 3886,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T03:06:59.080Z"
+      "last_success": "2026-11-28T03:37:55.376Z"
     }
   }
 }
