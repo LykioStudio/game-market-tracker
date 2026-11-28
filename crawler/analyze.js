@@ -117,6 +117,7 @@ export function analyze() {
           r: isoDate(a.released) ?? '',
           s: a.score ? Math.round(a.score * 10) / 10 : 0,
           in: a.installs ?? '',
+          rc: a.reserves ?? 0,
         };
       }
     }
@@ -130,7 +131,7 @@ export function analyze() {
     const releasedFrom = addDays(date, -NEW_RELEASE_DAYS);
     const fresh = [];
     for (const [appId, a] of Object.entries(usedApps)) {
-      if (a.r && a.r >= releasedFrom) fresh.push([appId, 'released', a.r]);
+      if (a.r && a.r >= releasedFrom && a.r <= date) fresh.push([appId, 'released', a.r]);
       else if (a.f > firstDate && a.f >= seenFrom) fresh.push([appId, 'seen', a.f]);
     }
     fresh.sort((a, b) => b[2].localeCompare(a[2]) || bestPlace[a[0]].rank - bestPlace[b[0]].rank);

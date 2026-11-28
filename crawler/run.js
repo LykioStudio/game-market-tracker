@@ -8,10 +8,11 @@ import {
 } from './lib.js';
 import * as gplay from './sources/gplay.js';
 import * as ios from './sources/ios.js';
+import * as taptap from './sources/taptap.js';
 import { analyze } from './analyze.js';
 import { notify } from './notify.js';
 
-const SOURCES = [gplay, ios];
+const SOURCES = [gplay, ios, taptap];
 const APPS_FILE = path.join(DATA, 'apps.json');
 const STATUS_FILE = path.join(DATA, 'status.json');
 
@@ -61,7 +62,11 @@ for (const source of SOURCES) {
 
       for (const [appId, info] of Object.entries(result.apps)) {
         const key = `${source.id}:${appId}`;
-        apps[key] = { first_seen: date, ...info, ...apps[key] };
+        // Thông tin mới từ bảng xếp hạng ghi đè bản cũ (tên, icon, số đặt trước),
+        // nhưng giữ ngày thấy lần đầu, nước thấy lần đầu và các trường chi tiết đã lấy.
+        const old = apps[key] ?? {};
+        const clean = Object.fromEntries(Object.entries(info).filter(([, v]) => v !== null && v !== ''));
+        apps[key] = { first_seen: date, ...old, ...clean, country: old.country ?? info.country };
       }
 
       if (source.fetchDetails && !noDetails) {

@@ -10,14 +10,14 @@
     --bg: #f6f7f9; --card: #ffffff; --text: #16181d; --muted: #6b7280; --line: #e5e7eb;
     --accent: #2563eb; --accent-text: #ffffff; --up: #15803d; --down: #b91c1c;
     --new-bg: #fef3c7; --new-text: #92400e; --hover: #f3f4f6;
-    --s-free: #2a78d6; --s-paid: #eb6834; --s-grossing: #1baf7a;
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #0f1115; --card: #181b21; --text: #e8eaed; --muted: #9aa1ad; --line: #2a2e37;
       --accent: #5b8def; --accent-text: #0f1115; --up: #4ade80; --down: #f87171;
       --new-bg: #453a12; --new-text: #fcd34d; --hover: #1f232b;
-      --s-free: #3987e5; --s-paid: #d95926; --s-grossing: #199e70;
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c;
     }
   }
   * { box-sizing: border-box; }
@@ -32,8 +32,9 @@
   h2 { font-size: 16px; margin: 0 0 10px; }
   .meta { color: var(--muted); font-size: 13px; }
   .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+  .seg { display: inline-flex; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; background: var(--card); }
   .seg button {
+    white-space: nowrap;
     border: 0; background: none; color: var(--text); padding: 7px 14px; font: inherit; cursor: pointer;
   }
   .seg button + button { border-left: 1px solid var(--line); }
@@ -142,7 +143,12 @@ const COUNTRY = {
   us: 'Mỹ', jp: 'Nhật Bản', kr: 'Hàn Quốc', tw: 'Đài Loan', cn: 'Trung Quốc', de: 'Đức', gb: 'Anh',
   fr: 'Pháp', br: 'Brazil', in: 'Ấn Độ', id: 'Indonesia', th: 'Thái Lan', vn: 'Việt Nam',
 };
-const CHART = { free: 'Miễn phí', paid: 'Trả phí', grossing: 'Doanh thu' };
+const CHART = {
+  free: 'Miễn phí', paid: 'Trả phí', grossing: 'Doanh thu',
+  hot: 'Hot', pop: 'Chơi nhiều', new: 'Mới ra', reserve: 'Đặt trước', sell: 'Bán chạy', exclusive: 'Độc quyền',
+};
+// Màu theo vị trí của bảng trong store, cố định với từng bảng.
+const col = (chart) => `var(--s${data.charts.indexOf(chart) + 1})`;
 const VIEW = { ranks: 'Xếp hạng', fresh: 'Game mới', rising: 'Đang nổi' };
 const STATUS = { ok: 'chạy tốt', partial: 'lỗi một phần', error: 'lỗi' };
 const KEYS = ['store', 'view', 'chart', 'country', 'genre', 'app'];
@@ -336,6 +342,7 @@ function renderDetail() {
     a.r && `Phát hành: ${dmy(a.r)}`,
     a.in && `Lượt tải: ${esc(a.in)}`,
     a.s && `Điểm: ${a.s}`,
+    a.rc && `Đặt trước: ${a.rc.toLocaleString('vi-VN')}`,
     a.f && `Thấy lần đầu: ${dmy(a.f)}`,
     url && `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Mở trên ${esc(store.name)} ↗</a>`,
   ].filter(Boolean);
@@ -397,7 +404,7 @@ async function drawHistory(id, store) {
   }
 
   $('legend').innerHTML = charts
-    .map((c) => `<span><i style="background:var(--s-${esc(c)})"></i>${esc(CHART[c] ?? c)}</span>`)
+    .map((c) => `<span><i style="background:${col(c)}"></i>${esc(CHART[c] ?? c)}</span>`)
     .join('');
 
   const W = 720, H = 300, L = 38, R = 118, T = 12, B = 26;
@@ -417,7 +424,7 @@ async function drawHistory(id, store) {
 
   const labels = [];
   for (const chart of charts) {
-    const color = `var(--s-${chart})`;
+    const color = col(chart);
     const v = series[chart];
     let d = '';
     v.forEach((rank, i) => {
@@ -460,7 +467,7 @@ async function drawHistory(id, store) {
     tip.innerHTML =
       `<b>${dmy(dates[i])}</b>` +
       charts
-        .map((c) => `<div><i style="background:var(--s-${c})"></i>${esc(CHART[c] ?? c)}: ${series[c][i] === null ? 'ngoài bảng' : '#' + series[c][i]}</div>`)
+        .map((c) => `<div><i style="background:${col(c)}"></i>${esc(CHART[c] ?? c)}: ${series[c][i] === null ? 'ngoài bảng' : '#' + series[c][i]}</div>`)
         .join('');
     tip.hidden = false;
     const left = (x(i) / W) * box.width;

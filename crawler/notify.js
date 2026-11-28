@@ -9,7 +9,10 @@ const COUNTRY = {
   us: 'Mỹ', jp: 'Nhật', kr: 'Hàn', tw: 'Đài Loan', cn: 'Trung Quốc', de: 'Đức', gb: 'Anh',
   fr: 'Pháp', br: 'Brazil', in: 'Ấn Độ', id: 'Indonesia', th: 'Thái Lan', vn: 'Việt Nam',
 };
-const CHART = { free: 'miễn phí', paid: 'trả phí', grossing: 'doanh thu' };
+const CHART = {
+  free: 'miễn phí', paid: 'trả phí', grossing: 'doanh thu',
+  hot: 'hot', pop: 'chơi nhiều', new: 'mới ra', reserve: 'đặt trước', sell: 'bán chạy', exclusive: 'độc quyền',
+};
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const where = (x) => `#${x.rank} ${CHART[x.chart] ?? x.chart}, ${COUNTRY[x.country] ?? x.country}`;
 
