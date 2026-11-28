@@ -34,12 +34,12 @@ Game mới và Đang nổi mới chỉ thử trên dữ liệu giả nhiều ng�
 `GMT_ROOT` trỏ tới một bản sao thư mục dự án); cần xem lại trên dữ liệu thật
 sau khoảng 7 ngày tích lũy.
 
-Giai đoạn 3 làm được một nửa: TapTap Trung Quốc (taptap.cn) đã chạy, 6 bảng
-(hot, pop, new, reserve, sell, exclusive), không cần Playwright. TapTap quốc
-tế (taptap.io) chưa làm: endpoint `app-top/v2/hits` ở đó trả rỗng, trang web
-của nó dùng nhóm API khác (`/webapiv2/i/top/v3/...`, PN=WebAppIntl2) mà chưa
-tìm ra đường dẫn lấy danh sách; việc dò tiếp cần chủ dự án đồng ý. Chưa biết
-taptap.cn có trả dữ liệu cho IP của GitHub không, xem `data/status.json`.
+Giai đoạn 3 đã có code, không cần Playwright. TapTap Trung Quốc (taptap.cn,
+mã nước `cn`): 6 bảng hot, pop, new, reserve, sell, exclusive. TapTap quốc tế
+(taptap.io, mã `ww`, một bảng chung toàn cầu): hot, new, beta, sell, reserve;
+bảng weekly của nó trả rỗng nên bỏ. id game bản quốc tế có tiền tố `i`. Chưa
+biết hai bản này có trả dữ liệu cho IP của GitHub không, xem
+`data/status.json` sau lượt chạy tự động.
 
 Trước khi commit: `git pull --rebase` trước, vì Actions tự commit vào `data/`
 và `docs/data/`. Nếu vướng xung đột ở `docs/data/` thì bỏ bản local rồi chạy

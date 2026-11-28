@@ -8,8 +8,10 @@ import { ROOT } from './lib.js';
 const COUNTRY = {
   us: 'Mỹ', jp: 'Nhật', kr: 'Hàn', tw: 'Đài Loan', cn: 'Trung Quốc', de: 'Đức', gb: 'Anh',
   fr: 'Pháp', br: 'Brazil', in: 'Ấn Độ', id: 'Indonesia', th: 'Thái Lan', vn: 'Việt Nam',
+  ww: 'Quốc tế',
 };
 const CHART = {
+  beta: 'beta',
   free: 'miễn phí', paid: 'trả phí', grossing: 'doanh thu',
   hot: 'hot', pop: 'chơi nhiều', new: 'mới ra', reserve: 'đặt trước', sell: 'bán chạy', exclusive: 'độc quyền',
 };

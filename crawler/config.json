@@ -23,8 +23,8 @@
     "taptap": {
       "enabled": true,
       "name": "TapTap",
-      "countries": ["cn"],
-      "charts": ["hot", "pop", "new", "reserve", "sell", "exclusive"],
+      "countries": ["cn", "ww"],
+      "charts": ["hot", "pop", "new", "reserve", "sell", "exclusive", "beta"],
       "limit": 150
     }
   }

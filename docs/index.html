@@ -10,14 +10,14 @@
     --bg: #f6f7f9; --card: #ffffff; --text: #16181d; --muted: #6b7280; --line: #e5e7eb;
     --accent: #2563eb; --accent-text: #ffffff; --up: #15803d; --down: #b91c1c;
     --new-bg: #fef3c7; --new-text: #92400e; --hover: #f3f4f6;
-    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300;
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #0f1115; --card: #181b21; --text: #e8eaed; --muted: #9aa1ad; --line: #2a2e37;
       --accent: #5b8def; --accent-text: #0f1115; --up: #4ade80; --down: #f87171;
       --new-bg: #453a12; --new-text: #fcd34d; --hover: #1f232b;
-      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c;
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9;
     }
   }
   * { box-sizing: border-box; }
@@ -142,10 +142,11 @@
 const COUNTRY = {
   us: 'Mỹ', jp: 'Nhật Bản', kr: 'Hàn Quốc', tw: 'Đài Loan', cn: 'Trung Quốc', de: 'Đức', gb: 'Anh',
   fr: 'Pháp', br: 'Brazil', in: 'Ấn Độ', id: 'Indonesia', th: 'Thái Lan', vn: 'Việt Nam',
+  ww: 'Quốc tế',
 };
 const CHART = {
   free: 'Miễn phí', paid: 'Trả phí', grossing: 'Doanh thu',
-  hot: 'Hot', pop: 'Chơi nhiều', new: 'Mới ra', reserve: 'Đặt trước', sell: 'Bán chạy', exclusive: 'Độc quyền',
+  hot: 'Hot', pop: 'Chơi nhiều', new: 'Mới ra', reserve: 'Đặt trước', sell: 'Bán chạy', exclusive: 'Độc quyền', beta: 'Beta',
 };
 // Màu theo vị trí của bảng trong store, cố định với từng bảng.
 const col = (chart) => `var(--s${data.charts.indexOf(chart) + 1})`;
@@ -265,7 +266,10 @@ function renderList() {
     location.hash = hashFor({ store: id, app: '' });
   });
   segment($('views'), Object.entries(VIEW), state.view, (v) => set({ view: v }));
-  segment($('charts'), data.charts.map((c) => [c, CHART[c] ?? c]), state.chart, (c) => set({ chart: c }));
+  // Chỉ hiện những bảng mà nước đang chọn có dữ liệu.
+  const avail = data.charts.filter((c) => data.ranks[state.country]?.[c]);
+  if (avail.length && !avail.includes(state.chart)) state.chart = avail[0];
+  segment($('charts'), avail.map((c) => [c, CHART[c] ?? c]), state.chart, (c) => set({ chart: c }));
   $('charts').hidden = state.view !== 'ranks';
 
   const q = $('q').value.trim().toLowerCase();
