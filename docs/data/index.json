@@ -1,0 +1,37 @@
+{
+  "updated": "2026-11-28T03:09:28.789Z",
+  "stores": [
+    {
+      "id": "gplay",
+      "name": "Google Play",
+      "date": "2026-11-28",
+      "days": 1,
+      "rows": 6083
+    },
+    {
+      "id": "ios",
+      "name": "App Store",
+      "date": "2026-11-28",
+      "days": 1,
+      "rows": 3886
+    }
+  ],
+  "status": {
+    "gplay": {
+      "last_run": "2026-11-28T03:02:29.424Z",
+      "rows": 6083,
+      "errors": [],
+      "status": "ok",
+      "fail_streak": 0,
+      "last_success": "2026-11-28T03:02:29.424Z"
+    },
+    "ios": {
+      "last_run": "2026-11-28T03:06:59.080Z",
+      "rows": 3886,
+      "errors": [],
+      "status": "ok",
+      "fail_streak": 0,
+      "last_success": "2026-11-28T03:06:59.080Z"
+    }
+  }
+}

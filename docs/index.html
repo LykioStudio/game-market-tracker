@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Game Market Tracker</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #16181d; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2563eb; --accent-text: #ffffff; --up: #15803d; --down: #b91c1c;
+    --new-bg: #fef3c7; --new-text: #92400e; --hover: #f3f4f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --card: #181b21; --text: #e8eaed; --muted: #9aa1ad; --line: #2a2e37;
+      --accent: #5b8def; --accent-text: #0f1115; --up: #4ade80; --down: #f87171;
+      --new-bg: #453a12; --new-text: #fcd34d; --hover: #1f232b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+  .seg button {
+    border: 0; background: none; color: var(--text); padding: 7px 14px; font: inherit; cursor: pointer;
+  }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  select, input[type="search"] {
+    font: inherit; color: var(--text); background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
+  }
+  input[type="search"] { flex: 1 1 160px; min-width: 140px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; font-size: 12px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .03em; padding: 10px 12px; border-bottom: 1px solid var(--line);
+  }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--hover); }
+  .rank { width: 48px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+  .game { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .game img { width: 44px; height: 44px; border-radius: 10px; flex: none; background: var(--line); }
+  .game a { color: var(--text); text-decoration: none; font-weight: 600; }
+  .game a:hover { text-decoration: underline; }
+  .name, .dev { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dev { color: var(--muted); font-size: 13px; }
+  .info { min-width: 0; }
+  .genre { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .delta { width: 84px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--muted); }
+  .badge { background: var(--new-bg); color: var(--new-text); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+  .empty { padding: 32px; text-align: center; color: var(--muted); }
+  .status { margin-top: 14px; font-size: 13px; color: var(--muted); }
+  .status b.err { color: var(--down); }
+  .count { color: var(--muted); font-size: 13px; margin-left: auto; }
+  @media (max-width: 640px) {
+    .genre, th.genre { display: none; }
+    .delta { width: 62px; }
+    td, th { padding-left: 8px; padding-right: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Game Market Tracker</h1>
+    <span class="meta" id="updated">Đang tải dữ liệu…</span>
+  </header>
+
+  <div class="controls">
+    <div class="seg" id="stores" role="group" aria-label="Cửa hàng"></div>
+    <div class="seg" id="charts" role="group" aria-label="Bảng xếp hạng"></div>
+  </div>
+  <div class="controls">
+    <select id="country" aria-label="Quốc gia"></select>
+    <select id="genre" aria-label="Thể loại"></select>
+    <input type="search" id="q" placeholder="Tìm tên game hoặc nhà phát hành" aria-label="Tìm kiếm">
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th class="rank">#</th>
+          <th>Game</th>
+          <th class="genre">Thể loại</th>
+          <th class="delta" title="Thay đổi thứ hạng so với hôm qua">Hôm qua</th>
+          <th class="delta" title="Thay đổi thứ hạng so với 7 ngày trước">7 ngày</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden></div>
+  </div>
+
+  <div class="status" id="status"></div>
+</div>
+
+<script>
+const COUNTRY = {
+  us: 'Mỹ', jp: 'Nhật Bản', kr: 'Hàn Quốc', tw: 'Đài Loan', cn: 'Trung Quốc', de: 'Đức', gb: 'Anh',
+  fr: 'Pháp', br: 'Brazil', in: 'Ấn Độ', id: 'Indonesia', th: 'Thái Lan', vn: 'Việt Nam',
+};
+const CHART = { free: 'Miễn phí', paid: 'Trả phí', grossing: 'Doanh thu' };
+const STATUS = { ok: 'chạy tốt', partial: 'lỗi một phần', error: 'lỗi' };
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeUrl = (u) => (/^https:\/\//.test(u) ? u : '');
+
+const cache = {};
+let index = null;
+let data = null;
+const state = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+
+function saveState() {
+  const p = new URLSearchParams();
+  for (const k of ['store', 'chart', 'country', 'genre']) if (state[k]) p.set(k, state[k]);
+  history.replaceState(null, '', '#' + p);
+}
+
+function fmtTime(iso) {
+  return new Date(iso).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+function segment(el, items, current, onPick) {
+  el.innerHTML = items
+    .map(([id, label]) => `<button type="button" data-id="${esc(id)}" aria-pressed="${id === current}">${esc(label)}</button>`)
+    .join('');
+  el.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (b) onPick(b.dataset.id);
+  };
+}
+
+function deltaCell(v) {
+  if (v === null || v === undefined) return '<td class="delta flat"></td>';
+  if (v === 'new') return '<td class="delta"><span class="badge">MỚI</span></td>';
+  if (v > 0) return `<td class="delta up">▲ ${v}</td>`;
+  if (v < 0) return `<td class="delta down">▼ ${-v}</td>`;
+  return '<td class="delta flat">–</td>';
+}
+
+async function loadStore(id) {
+  cache[id] ??= await fetch(`data/${id}.json`, { cache: 'no-cache' }).then((r) => r.json());
+  return cache[id];
+}
+
+async function pickStore(id) {
+  state.store = id;
+  data = await loadStore(id);
+  if (!data.charts.includes(state.chart)) state.chart = data.charts[0];
+  if (!data.countries.includes(state.country)) state.country = data.countries[0];
+
+  $('country').innerHTML = data.countries
+    .map((c) => `<option value="${esc(c)}">${esc(COUNTRY[c] ?? c.toUpperCase())}</option>`)
+    .join('');
+  $('country').value = state.country;
+
+  const genres = [...new Set(Object.values(data.apps).map((a) => a.g).filter(Boolean))].sort();
+  if (!genres.includes(state.genre)) state.genre = '';
+  $('genre').innerHTML =
+    '<option value="">Mọi thể loại</option>' +
+    genres.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+  $('genre').value = state.genre;
+  render();
+}
+
+function render() {
+  saveState();
+  segment($('stores'), index.stores.map((s) => [s.id, s.name]), state.store, pickStore);
+  segment($('charts'), data.charts.map((c) => [c, CHART[c] ?? c]), state.chart, (c) => { state.chart = c; render(); });
+
+  const list = data.ranks[state.country]?.[state.chart] ?? [];
+  const q = $('q').value.trim().toLowerCase();
+  const html = [];
+  let shown = 0;
+  list.forEach(([id, d1, d7], i) => {
+    const a = data.apps[id] ?? { n: id, d: '', g: '', i: '', u: '' };
+    if (state.genre && a.g !== state.genre) return;
+    if (q && !a.n.toLowerCase().includes(q) && !a.d.toLowerCase().includes(q)) return;
+    shown++;
+    const icon = safeUrl(a.i);
+    const url = safeUrl(a.u);
+    html.push(
+      `<tr><td class="rank">${i + 1}</td><td><div class="game">` +
+        (icon ? `<img src="${esc(icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<img alt="">') +
+        `<div class="info"><div class="name">` +
+        (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(a.n)}</a>` : esc(a.n)) +
+        `</div><div class="dev">${esc(a.d)}</div></div></div></td>` +
+        `<td class="genre">${esc(a.g)}</td>${deltaCell(d1)}${deltaCell(d7)}</tr>`
+    );
+  });
+  $('rows').innerHTML = html.join('');
+  $('count').textContent = list.length ? `${shown}/${list.length} game` : '';
+  $('empty').hidden = shown > 0;
+  $('empty').textContent = list.length
+    ? 'Không có game nào khớp bộ lọc.'
+    : 'Chưa có dữ liệu cho bảng này.';
+}
+
+async function main() {
+  try {
+    index = await fetch('data/index.json', { cache: 'no-cache' }).then((r) => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  } catch (e) {
+    $('updated').textContent = 'Chưa có dữ liệu. Crawler cần chạy ít nhất một lần.';
+    return;
+  }
+  if (!index.stores.length) {
+    $('updated').textContent = 'Chưa có dữ liệu. Crawler cần chạy ít nhất một lần.';
+    return;
+  }
+  $('updated').textContent = 'Cập nhật lúc ' + fmtTime(index.updated);
+  $('status').innerHTML =
+    'Nguồn dữ liệu: ' +
+    index.stores
+      .map((s) => {
+        const st = index.status[s.id] ?? {};
+        const label = STATUS[st.status] ?? 'chưa rõ';
+        const cls = st.status === 'ok' ? '' : ' class="err"';
+        return `${esc(s.name)} <b${cls}>${esc(label)}</b> (dữ liệu ngày ${esc(s.date)}, đã tích lũy ${s.days} ngày)`;
+      })
+      .join(' · ') +
+    '. Mũi tên so sánh chỉ hiện khi đã có dữ liệu của ngày tương ứng.';
+
+  $('country').onchange = (e) => { state.country = e.target.value; render(); };
+  $('genre').onchange = (e) => { state.genre = e.target.value; render(); };
+  $('q').oninput = render;
+  window.onhashchange = () => {
+    Object.assign(state, Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
+    pickStore(index.stores.some((s) => s.id === state.store) ? state.store : index.stores[0].id);
+  };
+  const first = index.stores.some((s) => s.id === state.store) ? state.store : index.stores[0].id;
+  await pickStore(first);
+}
+
+main();
+</script>
+</body>
+</html>

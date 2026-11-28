@@ -1,0 +1,48 @@
+name: Crawl
+
+on:
+  schedule:
+    - cron: '17 */6 * * *' # 6 giờ một lần (giờ UTC)
+  workflow_dispatch: # cho phép bấm "Run workflow" bằng tay
+
+permissions:
+  contents: write
+
+concurrency:
+  group: crawl
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: crawler/package-lock.json
+
+      - name: Cài thư viện
+        working-directory: crawler
+        run: npm ci --no-fund --no-audit
+
+      - name: Chạy crawler
+        working-directory: crawler
+        run: node run.js
+
+      - name: Lưu dữ liệu vào repo
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data docs/data
+          if git diff --cached --quiet; then
+            echo "Không có thay đổi."
+          else
+            git commit -m "data: $(date -u +%Y-%m-%dT%H:%MZ)"
+            git pull --rebase
+            git push
+          fi

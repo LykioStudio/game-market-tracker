@@ -1,0 +1,23 @@
+{
+  "delayMs": 1500,
+  "sources": {
+    "gplay": {
+      "enabled": true,
+      "name": "Google Play",
+      "countries": ["us", "jp", "kr", "tw", "de", "gb", "fr", "br", "in", "id", "th", "vn"],
+      "charts": ["free", "paid", "grossing"],
+      "limit": 200,
+      "lang": "en",
+      "detailsPerRun": 250,
+      "detailsDelayMs": 600
+    },
+    "ios": {
+      "enabled": true,
+      "name": "App Store",
+      "countries": ["us", "jp", "kr", "tw", "de", "gb", "fr", "br", "in", "id", "th", "vn", "cn"],
+      "charts": ["free", "paid", "grossing"],
+      "limit": 100,
+      "detailsPerRun": 1000
+    }
+  }
+}
