@@ -1,43 +1,43 @@
 {
   "sources": {
     "gplay": {
-      "last_run": "2026-11-28T13:26:01.352Z",
-      "rows": 6115,
+      "last_run": "2026-11-28T15:34:37.094Z",
+      "rows": 6117,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T13:26:01.352Z",
-      "genre_rows": 6485
+      "last_success": "2026-11-28T15:34:37.094Z",
+      "genre_rows": 6484
     },
     "ios": {
-      "last_run": "2026-11-28T13:43:27.509Z",
+      "last_run": "2026-11-28T15:44:51.517Z",
       "rows": 3882,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T13:43:27.509Z",
+      "last_success": "2026-11-28T15:44:51.517Z",
       "genre_rows": 6333
     },
     "taptap": {
-      "last_run": "2026-11-28T13:48:14.095Z",
+      "last_run": "2026-11-28T15:49:13.468Z",
       "rows": 1256,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T13:48:14.095Z"
+      "last_success": "2026-11-28T15:49:13.468Z"
     },
     "huawei": {
-      "last_run": "2026-11-28T13:52:28.826Z",
+      "last_run": "2026-11-28T15:53:21.590Z",
       "rows": 0,
       "errors": [
         "ww/top: bảng rỗng"
       ],
       "status": "error",
-      "fail_streak": 2,
+      "fail_streak": 3,
       "last_success": "2026-11-28T04:16:17.797Z"
     }
   },
-  "updated": "2026-11-28T13:53:23.564Z",
+  "updated": "2026-11-28T15:53:24.121Z",
   "publishers": {
     "gplay:SayGames Ltd": "2026-11-28",
     "gplay:Sammy Networks Co.,Ltd.": "2026-11-28",
@@ -122,19 +122,10 @@
     "ios:1485225410": "2026-11-28"
   },
   "publisher_check": {
-    "last_run": "2026-11-28T13:53:23.564Z",
-    "checked": 21,
+    "last_run": "2026-11-28T15:53:24.121Z",
+    "checked": 0,
     "errors": 0,
-    "found": [
-      "PortalPang Defense",
-      "Zombie Battle : FPS Idle",
-      "Meow Marble : Cute puzzle",
-      "Blocked In: Color Sort Puzzle",
-      "Undercooked: Cooking Game",
-      "Brick Smash - Puzzle Game",
-      "Flip or Hold",
-      "ANANTA"
-    ]
+    "found": []
   },
   "notify": {
     "last_summary": "2026-11-28"
