@@ -3,6 +3,7 @@ name: Crawl
 on:
   schedule:
     - cron: '17 0,12 * * *' # 2 lần mỗi ngày: 07:17 và 19:17 giờ Việt Nam (cron tính theo UTC)
+    - cron: '17 6 28 11 *' # chạy thêm một lần lúc 13:17 giờ Việt Nam ngày 28/11/2026; xóa dòng này sau ngày đó
   workflow_dispatch: # cho phép bấm "Run workflow" bằng tay
 
 permissions:
