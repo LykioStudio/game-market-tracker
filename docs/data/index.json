@@ -1,12 +1,12 @@
 {
-  "updated": "2026-11-28T07:39:14.436Z",
+  "updated": "2026-11-28T13:53:23.564Z",
   "stores": [
     {
       "id": "gplay",
       "name": "Google Play",
       "date": "2026-11-28",
       "days": 1,
-      "rows": 6095,
+      "rows": 6115,
       "dates": [
         "2026-11-28"
       ]
@@ -16,7 +16,7 @@
       "name": "App Store",
       "date": "2026-11-28",
       "days": 1,
-      "rows": 3876,
+      "rows": 3882,
       "dates": [
         "2026-11-28"
       ]
@@ -44,39 +44,39 @@
   ],
   "status": {
     "gplay": {
-      "last_run": "2026-11-28T07:17:52.709Z",
-      "rows": 6095,
+      "last_run": "2026-11-28T13:26:01.352Z",
+      "rows": 6115,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T07:17:52.709Z",
-      "genre_rows": 6481
+      "last_success": "2026-11-28T13:26:01.352Z",
+      "genre_rows": 6485
     },
     "ios": {
-      "last_run": "2026-11-28T07:27:49.499Z",
-      "rows": 3876,
+      "last_run": "2026-11-28T13:43:27.509Z",
+      "rows": 3882,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T07:27:49.499Z",
-      "genre_rows": 6331
+      "last_success": "2026-11-28T13:43:27.509Z",
+      "genre_rows": 6333
     },
     "taptap": {
-      "last_run": "2026-11-28T07:32:32.826Z",
+      "last_run": "2026-11-28T13:48:14.095Z",
       "rows": 1256,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T07:32:32.826Z"
+      "last_success": "2026-11-28T13:48:14.095Z"
     },
     "huawei": {
-      "last_run": "2026-11-28T07:36:46.785Z",
+      "last_run": "2026-11-28T13:52:28.826Z",
       "rows": 0,
       "errors": [
         "ww/top: bảng rỗng"
       ],
       "status": "error",
-      "fail_streak": 1,
+      "fail_streak": 2,
       "last_success": "2026-11-28T04:16:17.797Z"
     }
   }

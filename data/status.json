@@ -1,43 +1,43 @@
 {
   "sources": {
     "gplay": {
-      "last_run": "2026-11-28T07:17:52.709Z",
-      "rows": 6095,
+      "last_run": "2026-11-28T13:26:01.352Z",
+      "rows": 6115,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T07:17:52.709Z",
-      "genre_rows": 6481
+      "last_success": "2026-11-28T13:26:01.352Z",
+      "genre_rows": 6485
     },
     "ios": {
-      "last_run": "2026-11-28T07:27:49.499Z",
-      "rows": 3876,
+      "last_run": "2026-11-28T13:43:27.509Z",
+      "rows": 3882,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T07:27:49.499Z",
-      "genre_rows": 6331
+      "last_success": "2026-11-28T13:43:27.509Z",
+      "genre_rows": 6333
     },
     "taptap": {
-      "last_run": "2026-11-28T07:32:32.826Z",
+      "last_run": "2026-11-28T13:48:14.095Z",
       "rows": 1256,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T07:32:32.826Z"
+      "last_success": "2026-11-28T13:48:14.095Z"
     },
     "huawei": {
-      "last_run": "2026-11-28T07:36:46.785Z",
+      "last_run": "2026-11-28T13:52:28.826Z",
       "rows": 0,
       "errors": [
         "ww/top: bảng rỗng"
       ],
       "status": "error",
-      "fail_streak": 1,
+      "fail_streak": 2,
       "last_success": "2026-11-28T04:16:17.797Z"
     }
   },
-  "updated": "2026-11-28T07:39:14.436Z",
+  "updated": "2026-11-28T13:53:23.564Z",
   "publishers": {
     "gplay:SayGames Ltd": "2026-11-28",
     "gplay:Sammy Networks Co.,Ltd.": "2026-11-28",
@@ -98,43 +98,42 @@
     "ios:1757778024": "2026-11-28",
     "ios:446324237": "2026-11-28",
     "ios:874819657": "2026-11-28",
-    "ios:930364579": "2026-11-28"
+    "ios:930364579": "2026-11-28",
+    "gplay:Easybrain": "2026-11-28",
+    "gplay:ELECTRONIC ARTS": "2026-11-28",
+    "gplay:MobilityWare": "2026-11-28",
+    "gplay:Scopely": "2026-11-28",
+    "gplay:Supersonic Studios LTD": "2026-11-28",
+    "gplay:ZINGPLAY VIETNAM": "2026-11-28",
+    "gplay:Flipline Studios": "2026-11-28",
+    "gplay:Gimica GmbH": "2026-11-28",
+    "gplay:Glaciers Game": "2026-11-28",
+    "gplay:Guru Puzzle Game": "2026-11-28",
+    "ios:1169188578": "2026-11-28",
+    "ios:1721431484": "2026-11-28",
+    "ios:349276666": "2026-11-28",
+    "ios:398453277": "2026-11-28",
+    "ios:555947952": "2026-11-28",
+    "ios:1189416142": "2026-11-28",
+    "ios:1191319103": "2026-11-28",
+    "ios:1267784899": "2026-11-28",
+    "ios:1438432084": "2026-11-28",
+    "ios:1452111779": "2026-11-28",
+    "ios:1485225410": "2026-11-28"
   },
   "publisher_check": {
-    "last_run": "2026-11-28T07:39:14.436Z",
-    "checked": 60,
+    "last_run": "2026-11-28T13:53:23.564Z",
+    "checked": 21,
     "errors": 0,
     "found": [
-      "异人之下",
-      "新三国：荣耀再起",
-      "奥星热浪",
-      "韵律源点",
-      "僕のヒーローアカデミア ULTRA RUMBLE モバイル",
-      "War Factory: Merge & Battle",
-      "My Train Defense",
-      "Loot Adventure - Battle Run",
-      "Say Games",
-      "Ring Master: Rotate Circles",
-      "Skyscraper Simulator",
-      "无限大",
-      "星绘友晴天",
-      "WordBlade - 文字で戦うコマバトル",
-      "Puffbound ふたりで協力ころころアクション",
-      "らくがきアリーナ - お絵かきバトル",
-      "わちゃぽ-友達とオンライン対戦パーティーゲーム",
-      "ぷにまじ",
-      "ぶっとび大車輪",
-      "JOCKEY CIRCUIT - 競馬ゲーム",
-      "Plants vs. Zombies™: Replanted",
-      "Tower Fortress: Castle RPG",
-      "Idle Pickaxe Master",
-      "Immortal Party: Pixel Quest",
-      "Amaze Clear 3D: Arrow Cube",
-      "Rolling Rings",
-      "破烂水手",
-      "战斗吧！艾莉娜",
-      "Huyễn Mộng Võ Lâm - Vplay",
-      "Solo Leveling: KARMA"
+      "PortalPang Defense",
+      "Zombie Battle : FPS Idle",
+      "Meow Marble : Cute puzzle",
+      "Blocked In: Color Sort Puzzle",
+      "Undercooked: Cooking Game",
+      "Brick Smash - Puzzle Game",
+      "Flip or Hold",
+      "ANANTA"
     ]
   },
   "notify": {
