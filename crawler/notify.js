@@ -16,6 +16,13 @@ const CHART = {
   hot: 'hot', pop: 'chơi nhiều', new: 'mới ra', reserve: 'đặt trước', sell: 'bán chạy', exclusive: 'độc quyền',
 };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Tên game, bấm được nếu game có link trên store.
+const title = (x) => {
+  const name = esc(x.name);
+  return /^https?:\/\//.test(x.url ?? '') ? `<a href="${esc(x.url).replace(/"/g, '&quot;')}">${name}</a>` : name;
+};
+// Telegram tính giới hạn 4096 ký tự trên phần chữ hiển thị, không tính thẻ HTML.
+const visible = (s) => s.replace(/<[^>]+>/g, '').length;
 const where = (x) => `#${x.rank} ${CHART[x.chart] ?? x.chart}, ${COUNTRY[x.country] ?? x.country}`;
 
 function credentials() {
@@ -29,9 +36,9 @@ function credentials() {
 async function send({ token, chatId }, fullText) {
   // Telegram từ chối tin dài hơn 4096 ký tự; cắt theo dòng để không làm hỏng thẻ HTML.
   let text = fullText;
-  if (text.length > 3900) {
+  if (visible(text) > 3900) {
     const lines = text.split('\n');
-    while (lines.length > 1 && lines.join('\n').length > 3850) lines.pop();
+    while (lines.length > 1 && visible(lines.join('\n')) > 3850) lines.pop();
     text = lines.join('\n') + '\n…';
   }
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
@@ -55,24 +62,24 @@ export function buildSummary(summary, status, dashboardUrl) {
     lines.push('', `<b>${esc(s.name)}</b>: ${s.games} game, ${s.freshCount} game mới${early}, ${s.risingCount} lượt đang nổi`);
     if (s.devNew?.length) {
       lines.push('Nhà phát hành đang theo dõi vừa ra game:');
-      for (const x of s.devNew) lines.push(`• ${esc(x.name)} (${esc(x.developer)})`);
+      for (const x of s.devNew) lines.push(`• ${title(x)} (${esc(x.developer)})`);
     }
     if (s.fresh.length) {
       lines.push('Game mới:');
-      for (const x of s.fresh) lines.push(`• ${esc(x.name)} (${where(x)})`);
+      for (const x of s.fresh) lines.push(`• ${title(x)} (${where(x)})`);
     }
     if (s.watch?.length) {
       lines.push('Đang theo dõi:');
       for (const x of s.watch) {
         const d = typeof x.d1 === 'number' && x.d1 !== 0 ? (x.d1 > 0 ? ` ▲${x.d1}` : ` ▼${-x.d1}`) : '';
-        lines.push(`• ${esc(x.name)}${d} (${where(x)})`);
+        lines.push(`• ${title(x)}${d} (${where(x)})`);
       }
     }
     if (s.rising.length) {
       lines.push('Đang nổi:');
       for (const x of s.rising) {
         const gain = x.gain === null ? 'mới vào bảng' : `▲${x.gain}`;
-        lines.push(`• ${esc(x.name)} ${gain} (${where(x)})`);
+        lines.push(`• ${title(x)} ${gain} (${where(x)})`);
       }
     }
   }

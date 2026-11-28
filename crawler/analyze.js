@@ -274,7 +274,7 @@ export function analyze() {
 
     const place = (appId) => {
       const p = bestPlace[appId];
-      return { name: usedApps[appId].n, country: p.country, chart: p.chart, rank: p.rank };
+      return { name: usedApps[appId].n, url: usedApps[appId].u, country: p.country, chart: p.chart, rank: p.rank };
     };
     summary.push({
       id: store,
@@ -284,7 +284,7 @@ export function analyze() {
       freshCount: fresh.length,
       // Game mới chỉ thấy ở bảng thể loại con, và game mới của nhà phát hành đang theo dõi.
       earlyCount: earlyIds.size,
-      devNew: devNew.slice(0, 5).map(([appId]) => ({ name: extraApps[appId].n, developer: extraApps[appId].d })),
+      devNew: devNew.slice(0, 5).map(([appId]) => ({ name: extraApps[appId].n, url: extraApps[appId].u, developer: extraApps[appId].d })),
       fresh: fresh.slice(0, 5).map(([appId]) => place(appId)),
       // Game trong watchlist (config.json) đang có mặt trên bảng, kèm thay đổi so với hôm qua.
       watch: Object.keys(usedApps)
@@ -300,7 +300,7 @@ export function analyze() {
         .filter((e, i, all) => all.findIndex((o) => o.x[0] === e.x[0]) === i) // mỗi game một dòng
         .slice(0, 5)
         .map(({ x, country }) => ({
-          name: usedApps[x[0]].n, country, chart: x[1], rank: x[2], gain: x[3],
+          name: usedApps[x[0]].n, url: usedApps[x[0]].u, country, chart: x[1], rank: x[2], gain: x[3],
         })),
     });
     console.log(
