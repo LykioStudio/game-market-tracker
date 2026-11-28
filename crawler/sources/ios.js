@@ -30,10 +30,11 @@ export async function fetchCharts(cfg, log) {
         let entries = json.feed?.entry ?? [];
         if (!Array.isArray(entries)) entries = [entries];
         if (!entries.length) throw new Error('bảng rỗng');
-        entries.forEach((e, i) => {
+        let rank = 0;
+        entries.forEach((e) => {
           const appId = e.id?.attributes?.['im:id'];
           if (!appId) return;
-          rows.push({ country, chart, rank: i + 1, app_id: appId });
+          rows.push({ country, chart, rank: ++rank, app_id: appId });
           const price = Number(e['im:price']?.attributes?.amount ?? 0);
           apps[appId] ??= {
             name: e['im:name']?.label ?? '',

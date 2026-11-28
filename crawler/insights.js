@@ -10,14 +10,14 @@ const REVENUE_CHART = 'grossing';
 const REVENUE_KEEP = 300;
 
 // Game mới chỉ xuất hiện ở vài nước. Trả về [[id, [nước hiện tại], ngày, lý do, số nước lúc đầu]].
-export function softLaunch({ date, firstDate, rows, snaps, usedApps, countryCount }) {
+export function softLaunch({ date, baseline, rows, snaps, usedApps, countryCount }) {
   if (countryCount < 5) return []; // store chỉ có 1-2 vùng thì khái niệm này vô nghĩa
   const releasedFrom = addDays(date, -SOFT_RELEASE_DAYS);
   const seenFrom = addDays(date, -SOFT_SEEN_DAYS);
   const candidates = new Map();
   for (const [appId, a] of Object.entries(usedApps)) {
     if (a.r && a.r >= releasedFrom && a.r <= date) candidates.set(appId, ['released', a.r]);
-    else if (!a.r && a.f > firstDate && a.f >= seenFrom) candidates.set(appId, ['seen', a.f]);
+    else if (!a.r && a.f > baseline(appId) && a.f >= seenFrom) candidates.set(appId, ['seen', a.f]);
   }
   const now = new Map();
   for (const r of rows) {

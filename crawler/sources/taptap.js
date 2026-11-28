@@ -51,6 +51,7 @@ export async function fetchCharts(cfg, log) {
   const rows = [];
   const apps = {};
   const errors = [];
+  const partial = [];
   for (const country of cfg.countries) {
     const region = REGIONS[country];
     if (!region) {
@@ -92,11 +93,12 @@ export async function fetchCharts(cfg, log) {
         log(`${country}/${chart}: ${found.length} game`);
       } catch (e) {
         errors.push(`${country}/${chart}: ${e.message}`);
+        partial.push(`${country}|${chart}`);
         log(`${country}/${chart}: LỖI ${e.message} (lấy được ${found.length} game)`);
       }
-      // Bảng lỗi giữa chừng vẫn giữ phần đã lấy, vì thứ hạng của phần đó là đúng.
+      // Bảng lỗi giữa chừng vẫn trả phần đã lấy; run.js chỉ dùng nó khi chưa có bản đầy đủ hơn trong ngày.
       found.forEach((appId, i) => rows.push({ country, chart, rank: i + 1, app_id: appId }));
     }
   }
-  return { rows, apps, errors };
+  return { rows, apps, errors, partial };
 }

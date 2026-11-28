@@ -27,17 +27,22 @@ export function readJson(file, fallback) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
-export function writeJson(file, value, pretty = true) {
+// Ghi ra file tạm rồi đổi tên, để lượt chạy bị ngắt giữa chừng không để lại file hỏng.
+function writeAtomic(file, text) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(value, null, pretty ? 2 : 0) + '\n');
+  fs.writeFileSync(file + '.tmp', text);
+  fs.renameSync(file + '.tmp', file);
+}
+
+export function writeJson(file, value, pretty = true) {
+  writeAtomic(file, JSON.stringify(value, null, pretty ? 2 : 0) + '\n');
 }
 
 // Ghi object lớn theo kiểu mỗi khóa một dòng, để git diff gọn.
 export function writeJsonLines(file, obj) {
   const keys = Object.keys(obj).sort();
   const body = keys.map((k) => JSON.stringify(k) + ': ' + JSON.stringify(obj[k])).join(',\n');
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, '{\n' + body + '\n}\n');
+  writeAtomic(file, '{\n' + body + '\n}\n');
 }
 
 export async function retry(fn, times = 2, waitMs = 4000) {
@@ -92,4 +97,54 @@ export function snapshotDates(store) {
     if (m && m[2] === store) dates.push(m[1]);
   }
   return dates.sort();
+}
+
+// Số liệu thay đổi theo ngày của từng game (hiện chỉ có lượt đặt trước của TapTap).
+// File: data/metrics/YYYY/MM/YYYY-MM-DD_{store}.csv, cột date,app_id,reserves.
+function metricsPath(date, store) {
+  return path.join(DATA, 'metrics', date.slice(0, 4), date.slice(5, 7), `${date}_${store}.csv`);
+}
+
+// Trả về Map(app_id -> số lượt đặt trước), hoặc null nếu chưa có file.
+export function readMetrics(date, store) {
+  const file = metricsPath(date, store);
+  if (!fs.existsSync(file)) return null;
+  const out = new Map();
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/).slice(1)) {
+    if (!line) continue;
+    const [, appId, reserves] = line.split(',');
+    out.set(appId, Number(reserves));
+  }
+  return out;
+}
+
+export function writeMetrics(date, store, map) {
+  const lines = ['date,app_id,reserves'];
+  for (const appId of [...map.keys()].sort()) lines.push(`${date},${appId},${map.get(appId)}`);
+  const file = metricsPath(date, store);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, lines.join('\n') + '\n');
+}
+
+// Nhật ký bản cập nhật của game: data/updates.csv, chỉ thêm dòng, không sửa.
+const UPDATES_FILE = path.join(DATA, 'updates.csv');
+
+export function appendUpdate(detected, store, appId, updated) {
+  fs.mkdirSync(DATA, { recursive: true });
+  if (!fs.existsSync(UPDATES_FILE)) fs.writeFileSync(UPDATES_FILE, 'detected,store,app_id,updated\n');
+  fs.appendFileSync(UPDATES_FILE, `${detected},${store},${appId},${updated}\n`);
+}
+
+// Trả về Map("store:app_id" -> mảng ngày cập nhật).
+export function readUpdates() {
+  const out = new Map();
+  if (!fs.existsSync(UPDATES_FILE)) return out;
+  for (const line of fs.readFileSync(UPDATES_FILE, 'utf8').split(/\r?\n/).slice(1)) {
+    if (!line) continue;
+    const [, store, appId, updated] = line.split(',');
+    const key = `${store}:${appId}`;
+    if (!out.has(key)) out.set(key, []);
+    if (!out.get(key).includes(updated)) out.get(key).push(updated);
+  }
+  return out;
 }

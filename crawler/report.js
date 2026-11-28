@@ -35,11 +35,12 @@ function bestPlace(store, appId) {
   return best ? `#${best.rank} ${CHART[best.chart] ?? best.chart}, ${COUNTRY[best.country] ?? best.country}` : '';
 }
 
-export function buildReport() {
+export function buildReport(today) {
   const index = readJson(path.join(DOCS_DATA, 'index.json'));
   const revenue = readJson(path.join(DOCS_DATA, 'revenue.json'), { list: [] });
   const stores = index.stores.map((s) => ({ ...s, data: readJson(path.join(DOCS_DATA, `${s.id}.json`)) }));
-  const date = index.stores.map((s) => s.date).sort().at(-1);
+  // Tên file theo ngày chạy (nếu có), để run.js kiểm tra "đã tạo chưa" bằng đúng ngày đó.
+  const date = today ?? index.stores.map((s) => s.date).sort().at(-1);
   const days = Math.max(...index.stores.map((s) => s.days));
   const sections = [];
   const highlights = []; // vài dòng cho tin Telegram
@@ -171,8 +172,8 @@ ${sections.join('\n')}
   return { date, html, highlights, days };
 }
 
-export function writeReport() {
-  const report = buildReport();
+export function writeReport(today) {
+  const report = buildReport(today);
   const file = `${report.date}.html`;
   fs.mkdirSync(REPORTS, { recursive: true });
   fs.writeFileSync(path.join(REPORTS, file), report.html);

@@ -26,7 +26,14 @@ function credentials() {
   return token && chatId ? { token, chatId } : null;
 }
 
-async function send({ token, chatId }, text) {
+async function send({ token, chatId }, fullText) {
+  // Telegram từ chối tin dài hơn 4096 ký tự; cắt theo dòng để không làm hỏng thẻ HTML.
+  let text = fullText;
+  if (text.length > 3900) {
+    const lines = text.split('\n');
+    while (lines.length > 1 && lines.join('\n').length > 3850) lines.pop();
+    text = lines.join('\n') + '\n…';
+  }
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -48,6 +55,13 @@ export function buildSummary(summary, status, dashboardUrl) {
     if (s.fresh.length) {
       lines.push('Game mới:');
       for (const x of s.fresh) lines.push(`• ${esc(x.name)} (${where(x)})`);
+    }
+    if (s.watch?.length) {
+      lines.push('Đang theo dõi:');
+      for (const x of s.watch) {
+        const d = typeof x.d1 === 'number' && x.d1 !== 0 ? (x.d1 > 0 ? ` ▲${x.d1}` : ` ▼${-x.d1}`) : '';
+        lines.push(`• ${esc(x.name)}${d} (${where(x)})`);
+      }
     }
     if (s.rising.length) {
       lines.push('Đang nổi:');

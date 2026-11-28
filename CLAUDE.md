@@ -56,8 +56,21 @@ doanh thu ước tính gộp Android + iOS (trọng số nước ở `revenueWei
 chưa duyệt); cột "Hạng miễn phí" ở bảng Doanh thu; view Soft launch và Thể
 loại cho từng store; báo cáo tuần là file HTML trong `docs/reports/`, tự tạo
 ở lượt chạy đầu tiên của thứ Hai và gửi link qua Telegram. Tạo tay bằng
-`node report.js`. Chưa làm trong danh sách nâng cao của `PLAN.md`: theo dõi
-nhà phát hành, độ bền top 50, dấu vết cập nhật, watchlist.
+`node report.js`.
+
+Các mục nâng cao còn lại của `PLAN.md` cũng đã có code (2026-11-28): view Nhà
+phát hành; cột "Trong top 50" (độ bền) và đường xu hướng 30 ngày ở bảng xếp
+hạng; dấu vết cập nhật (`data/updates.csv`, chỉ thêm dòng; vạch đứt nét trên
+biểu đồ, nhãn "SAU CẬP NHẬT" ở Đang nổi); radar đặt trước TapTap
+(`data/metrics/`, mỗi ngày một file). Watchlist có hai nơi: nút "Theo dõi" ở
+trang chi tiết lưu trong trình duyệt (localStorage, xem ở Tổng hợp → Đang
+theo dõi), và mảng `watchlist` trong `config.json` (dạng `"gplay:com.x"`)
+dùng cho tin Telegram hằng ngày. Tất cả mới thử trên dữ liệu giả 9 ngày.
+
+Để thử trên dữ liệu nhiều ngày mà không đụng dữ liệu thật: sao chép `data/`,
+`crawler/config.json`, `docs/index.html` sang thư mục khác, đặt `GMT_ROOT`
+trỏ tới đó rồi chạy `node analyze.js`. Không commit kết quả chạy Huawei trên
+máy local vào ngày mà Actions chưa chạy.
 
 `crawl.yml` có một dòng cron chạy thêm lúc 13:17 ngày 28/11/2026 theo yêu cầu
 của chủ dự án; xóa dòng đó ở lần sửa kế tiếp sau ngày này.

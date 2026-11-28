@@ -60,9 +60,12 @@ export async function fetchCharts(cfg, log) {
   const country = 'ww';
   const chart = 'top';
   const found = [];
+  const partial = [];
+  // Chặn trên số trang, phòng khi API cứ báo còn trang mà không trả thêm game mới.
+  const maxPages = Math.ceil(cfg.limit / PAGE) + 4;
   try {
     const code = await retry(getInterfaceCode);
-    for (let page = 1; found.length < cfg.limit; page++) {
+    for (let page = 1; found.length < cfg.limit && page <= maxPages; page++) {
       const { cards, hasNext } = await retry(() => getPage(code, page));
       for (const c of cards) {
         if (!c.appid || found.includes(c.appid) || found.length >= cfg.limit) continue;
@@ -87,8 +90,9 @@ export async function fetchCharts(cfg, log) {
     log(`${country}/${chart}: ${found.length} game`);
   } catch (e) {
     errors.push(`${country}/${chart}: ${e.message}`);
+    partial.push(`${country}|${chart}`);
     log(`${country}/${chart}: LỖI ${e.message} (lấy được ${found.length} game)`);
   }
   found.forEach((appId, i) => rows.push({ country, chart, rank: i + 1, app_id: appId }));
-  return { rows, apps, errors };
+  return { rows, apps, errors, partial };
 }

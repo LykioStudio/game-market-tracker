@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ROOT, DATA, DOCS_DATA, addDays, readJson, writeJson, readSnapshot, snapshotDates,
+  readMetrics, readUpdates,
 } from './lib.js';
 import { buildMatches } from './match.js';
 import { softLaunch, genreTrends, revenueTable } from './insights.js';
@@ -44,9 +45,13 @@ export function analyze() {
   const stores = [];
   const summary = [];
   const outputs = [];
+  const updates = readUpdates();
+  const watchlist = new Set(config.watchlist ?? []);
   const history = {}; // store -> { current: dòng hôm nay, base: dòng ở mốc so sánh }
 
-  fs.rmSync(DOCS_DATA, { recursive: true, force: true });
+  // Ghi vào thư mục tạm rồi mới đổi tên, để nếu phân tích lỗi giữa chừng thì dashboard vẫn giữ bản cũ.
+  const OUT = DOCS_DATA + '.tmp';
+  fs.rmSync(OUT, { recursive: true, force: true });
 
   for (const [store, cfg] of Object.entries(config.sources)) {
     const allDates = snapshotDates(store);
@@ -66,7 +71,7 @@ export function analyze() {
         ((byCountry[r.country] ??= {})[r.chart] ??= []).push(r.app_id);
       }
       for (const [country, charts] of Object.entries(byCountry)) {
-        writeJson(path.join(DOCS_DATA, 'days', store, `${d}_${country}.json`), charts, false);
+        writeJson(path.join(OUT, 'days', store, `${d}_${country}.json`), charts, false);
       }
     }
 
@@ -86,6 +91,30 @@ export function analyze() {
       }
     }
 
+    // Độ bền: số ngày liên tục (tính cả hôm nay) game nằm trong top 50 của một bảng.
+    // Đếm theo các ngày có dữ liệu, nên một ngày crawler nghỉ không làm đứt chuỗi.
+    const pastIndexes = dates.filter((d) => d < date).reverse().map((d) => index(snaps.get(d)));
+    const streak = (key, appId) => {
+      let n = 1;
+      for (const idx of pastIndexes) {
+        if (!idx[key]) continue; // hôm đó không lấy được bảng này: bỏ qua, không tính là rớt hạng
+        const rank = idx[key].get(appId);
+        if (rank === undefined || rank > RISING_TOP) break;
+        n++;
+      }
+      return n;
+    };
+
+    // Radar đặt trước: số lượt đặt trước hôm nay so với hôm qua và 7 ngày trước.
+    const reservesNow = readMetrics(date, store);
+    const reserves1 = readMetrics(addDays(date, -1), store);
+    const reserves7 = readMetrics(addDays(date, -7), store);
+    const grew = (appId, past) => {
+      const now = reservesNow?.get(appId);
+      const before = past?.get(appId);
+      return now === undefined || before === undefined ? null : now - before;
+    };
+
     const ranks = {};
     const usedApps = {};
     const rising = {};
@@ -96,6 +125,7 @@ export function analyze() {
         r.app_id,
         delta(d1, key, r.app_id, r.rank),
         delta(d7, key, r.app_id, r.rank),
+        r.rank <= RISING_TOP ? streak(key, r.app_id) : 0,
       ]);
       if (!bestPlace[r.app_id] || r.rank < bestPlace[r.app_id].rank) bestPlace[r.app_id] = r;
 
@@ -121,7 +151,13 @@ export function analyze() {
           r: isoDate(a.released) ?? '',
           s: a.score ? Math.round(a.score * 10) / 10 : 0,
           in: a.installs ?? '',
-          rc: a.reserves ?? 0,
+          rc: reservesNow?.get(r.app_id) ?? a.reserves ?? 0,
+          rd1: grew(r.app_id, reserves1),
+          rd7: grew(r.app_id, reserves7),
+          // Các ngày game ra bản cập nhật trong khoảng lịch sử đang hiển thị.
+          up: [...new Set([...(updates.get(`${store}:${r.app_id}`) ?? []), a.updated].filter(Boolean))]
+            .filter((d) => d >= dates[0] && d <= date)
+            .sort(),
         };
       }
     }
@@ -130,13 +166,23 @@ export function analyze() {
     for (const list of Object.values(rising)) list.sort((a, b) => strength(b) - strength(a));
 
     // Game mới. Ngày đầu tiên có dữ liệu thì mọi game đều "lần đầu thấy", nên bỏ qua ngày đó.
-    const firstDate = allDates[0];
+    // Mốc "ngày đầu có dữ liệu" tính riêng cho từng nước: một nước mới được thêm vào, hoặc
+    // lỗi ở ngày đầu rồi mới lấy được, thì ngày đầu của nó cũng không được coi là "game mới".
+    const countryStart = new Map();
+    for (const d of dates) {
+      for (const r of snaps.get(d)) if (!countryStart.has(r.country)) countryStart.set(r.country, d);
+    }
+    const windowCut = dates[0] !== allDates[0]; // lịch sử dài hơn khoảng đang nạp
+    const baseline = (appId) => {
+      const start = countryStart.get(apps[`${store}:${appId}`]?.country) ?? allDates[0];
+      return windowCut && start === dates[0] ? '' : start;
+    };
     const seenFrom = addDays(date, -NEW_SEEN_DAYS);
     const releasedFrom = addDays(date, -NEW_RELEASE_DAYS);
     const fresh = [];
     for (const [appId, a] of Object.entries(usedApps)) {
       if (a.r && a.r >= releasedFrom && a.r <= date) fresh.push([appId, 'released', a.r]);
-      else if (a.f > firstDate && a.f >= seenFrom) fresh.push([appId, 'seen', a.f]);
+      else if (a.f > baseline(appId) && a.f >= seenFrom) fresh.push([appId, 'seen', a.f]);
     }
     fresh.sort((a, b) => b[2].localeCompare(a[2]) || bestPlace[a[0]].rank - bestPlace[b[0]].rank);
 
@@ -144,7 +190,7 @@ export function analyze() {
     const countries = cfg.countries.filter((c) => ranks[c]);
     const charts = cfg.charts.filter((c) => countries.some((cc) => ranks[cc][c]));
     const weekAgo = snaps.get(addDays(date, -7)) ?? (baseDate ? snaps.get(baseDate) : null);
-    const soft = softLaunch({ date, firstDate, rows, snaps, usedApps, countryCount: cfg.countries.length });
+    const soft = softLaunch({ date, baseline, rows, snaps, usedApps, countryCount: cfg.countries.length });
     const genres = genreTrends({ store, rows, baseRows: weekAgo, apps });
     history[store] = { current: rows, base: weekAgo };
     outputs.push({
@@ -164,6 +210,13 @@ export function analyze() {
       games: Object.keys(usedApps).length,
       freshCount: fresh.length,
       fresh: fresh.slice(0, 5).map(([appId]) => place(appId)),
+      // Game trong watchlist (config.json) đang có mặt trên bảng, kèm thay đổi so với hôm qua.
+      watch: Object.keys(usedApps)
+        .filter((appId) => watchlist.has(`${store}:${appId}`))
+        .map((appId) => {
+          const p = bestPlace[appId];
+          return { ...place(appId), d1: delta(d1, `${p.country}|${p.chart}`, appId, p.rank) };
+        }),
       risingCount: Object.values(rising).reduce((n, l) => n + l.length, 0),
       rising: Object.entries(rising)
         .flatMap(([country, list]) => list.map((x) => ({ x, country })))
@@ -196,7 +249,7 @@ export function analyze() {
         linked++;
       }
     }
-    writeJson(path.join(DOCS_DATA, `${o.store}.json`), o, false);
+    writeJson(path.join(OUT, `${o.store}.json`), o, false);
   }
   console.log(`[analyze] đối chiếu chéo: ${linked} game có mặt ở từ 2 nơi trở lên`);
 
@@ -211,14 +264,16 @@ export function analyze() {
     apps,
     onChart,
   });
-  writeJson(path.join(DOCS_DATA, 'revenue.json'), { date: outputs[0]?.date ?? null, list: revenue }, false);
+  writeJson(path.join(OUT, 'revenue.json'), { date: outputs[0]?.date ?? null, list: revenue }, false);
   console.log(`[analyze] điểm doanh thu: ${revenue.length} game`);
 
-  writeJson(path.join(DOCS_DATA, 'index.json'), {
+  writeJson(path.join(OUT, 'index.json'), {
     updated: status.updated ?? new Date().toISOString(),
     stores,
     status: status.sources,
   });
+  fs.rmSync(DOCS_DATA, { recursive: true, force: true });
+  fs.renameSync(OUT, DOCS_DATA);
   return summary;
 }
 

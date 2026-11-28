@@ -72,6 +72,14 @@
   .bar { height: 4px; border-radius: 2px; background: var(--line); margin-top: 4px; min-width: 60px; }
   .bar.wide { height: 10px; border-radius: 4px; background: none; margin: 0; }
   .bar i { display: block; height: 100%; border-radius: inherit; background: var(--s1); }
+  .spark { width: 96px; text-align: right; }
+  .spark svg { display: inline-block; vertical-align: middle; }
+  .btn {
+    font: inherit; font-size: 13px; color: var(--text); background: var(--card); cursor: pointer;
+    border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; white-space: nowrap;
+  }
+  .btn.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  @media (max-width: 760px) { .wide-only { display: none; } }
   .empty { padding: 32px; text-align: center; color: var(--muted); }
   .status { margin-top: 14px; font-size: 13px; color: var(--muted); }
   .status b.err { color: var(--down); }
@@ -153,7 +161,11 @@ const CHART = {
 };
 // Màu theo vị trí của bảng trong store, cố định với từng bảng.
 const col = (chart) => `var(--s${data.charts.indexOf(chart) + 1})`;
-const VIEW = { ranks: 'Xếp hạng', fresh: 'Game mới', rising: 'Đang nổi', soft: 'Soft launch', genres: 'Thể loại' };
+const VIEW = {
+  ranks: 'Xếp hạng', fresh: 'Game mới', rising: 'Đang nổi', soft: 'Soft launch', genres: 'Thể loại',
+  publishers: 'Nhà phát hành',
+};
+const ALL_VIEW = { revenue: 'Điểm doanh thu', watch: 'Đang theo dõi' };
 const ALL = 'all'; // tab tổng hợp nhiều store
 const STATUS = { ok: 'chạy tốt', partial: 'lỗi một phần', error: 'lỗi' };
 const KEYS = ['store', 'view', 'chart', 'country', 'genre', 'app'];
@@ -171,6 +183,7 @@ let index = null;
 let data = null;
 let state = {};
 let drawToken = 0;
+let routeToken = 0;
 let reports = [];
 const reportsPromise = fetch('reports/index.json', { cache: 'no-cache' })
   .then((r) => (r.ok ? r.json() : []))
@@ -234,18 +247,27 @@ async function loadStore(id) {
 }
 
 async function route() {
-  state = readHash();
-  if (state.store === ALL) {
-    data = await loadStore('revenue');
-    reports = await reportsPromise;
-    history.replaceState(null, '', '#store=' + ALL);
+  // Người dùng bấm chuyển tab nhanh: chỉ lượt điều hướng mới nhất được vẽ, lượt cũ tải xong thì bỏ.
+  const token = ++routeToken;
+  const next = readHash();
+  if (next.store === ALL) {
+    const revenue = await loadStore('revenue');
+    const list = await reportsPromise;
+    if (token !== routeToken) return;
+    data = revenue;
+    reports = list;
+    state = { store: ALL, view: ALL_VIEW[next.view] ? next.view : 'revenue' };
+    history.replaceState(null, '', `#store=${ALL}&view=${state.view}`);
     $('list').hidden = false;
     $('detail').hidden = true;
     renderAll();
     return;
   }
-  if (!index.stores.some((s) => s.id === state.store)) state.store = index.stores[0].id;
-  data = await loadStore(state.store);
+  if (!index.stores.some((s) => s.id === next.store)) next.store = index.stores[0].id;
+  const loaded = await loadStore(next.store);
+  if (token !== routeToken) return;
+  data = loaded;
+  state = next;
   if (!VIEW[state.view]) state.view = 'ranks';
   if (!data.charts.includes(state.chart)) state.chart = data.charts[0];
   if (!data.countries.includes(state.country)) state.country = data.countries[0];
@@ -287,7 +309,14 @@ function storeTabs() {
 // Tab tổng hợp: điểm doanh thu ước tính, gộp Android và iOS.
 function renderAll() {
   storeTabs();
-  for (const id of ['views', 'charts', 'country', 'genre']) $(id).hidden = true;
+  for (const id of ['charts', 'country', 'genre']) $(id).hidden = true;
+  $('views').hidden = false;
+  segment($('views'), Object.entries(ALL_VIEW), state.view, (v) => {
+    location.hash = `#store=${ALL}&view=${v}`;
+  });
+  $('q').placeholder = 'Tìm tên game';
+  if (state.view === 'watch') return renderWatch();
+  $('rows').onclick = null;
   const q = $('q').value.trim().toLowerCase();
   const html = [];
   data.list.forEach((g, i) => {
@@ -319,6 +348,60 @@ function renderAll() {
   $('empty').textContent = 'Không có game nào khớp bộ lọc.';
 }
 
+// Danh sách game người dùng tự đánh dấu theo dõi, lưu trong trình duyệt này.
+async function renderWatch() {
+  const keys = getWatch();
+  const q = $('q').value.trim().toLowerCase();
+  const html = [];
+  for (const key of keys) {
+    const cut = key.indexOf(':');
+    const storeId = key.slice(0, cut);
+    const appId = key.slice(cut + 1);
+    const store = index.stores.find((s) => s.id === storeId);
+    const d = store ? await loadStore(storeId).catch(() => null) : null;
+    const a = d?.apps[appId];
+    let best = null;
+    if (a) {
+      for (const c of d.countries) {
+        for (const ch of d.charts) {
+          const list = d.ranks[c]?.[ch] ?? [];
+          const i = list.findIndex((x) => x[0] === appId);
+          if (i !== -1 && (!best || i + 1 < best.rank)) best = { rank: i + 1, c, ch, d1: list[i][1] };
+        }
+      }
+    }
+    const name = a?.n ?? appId;
+    if (q && !name.toLowerCase().includes(q)) continue;
+    const icon = safeUrl(a?.i ?? '');
+    const link = '#' + new URLSearchParams({ store: storeId, app: appId });
+    html.push(
+      '<tr><td class="gcell"><div class="game">' +
+        (icon ? `<img src="${esc(icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<img alt="">') +
+        `<div class="info"><div class="name">${a ? `<a href="${esc(link)}">${esc(name)}</a>` : esc(name)}</div>` +
+        `<div class="dev">${esc(store?.name ?? storeId)}</div></div></div></td>` +
+        `<td class="note">${best ? `#${best.rank} ${esc(CHART[best.ch] ?? best.ch)}, ${esc(countryName(best.c))}` : 'Hiện không có trên bảng nào'}</td>` +
+        `${deltaCell(best ? best.d1 : null)}<td class="num"><button type="button" class="btn" data-unwatch="${esc(key)}">Bỏ</button></td></tr>`
+    );
+  }
+  if (state.store !== ALL || state.view !== 'watch') return;
+  $('head').innerHTML = '<tr><th>Game</th><th>Hạng tốt nhất hiện tại</th><th class="delta">Hôm qua</th><th></th></tr>';
+  $('rows').innerHTML = html.join('');
+  $('rows').onclick = (e) => {
+    const b = e.target.closest('button[data-unwatch]');
+    if (!b) return;
+    toggleWatch(b.dataset.unwatch);
+    renderWatch();
+  };
+  $('hint').textContent =
+    'Game bạn đã bấm "Theo dõi" ở trang chi tiết. Danh sách này lưu trong trình duyệt bạn đang dùng, nên máy khác hoặc trình duyệt khác sẽ không thấy.';
+  $('hint').hidden = false;
+  $('count').textContent = keys.length ? `${html.length}/${keys.length} game` : '';
+  $('empty').hidden = html.length > 0;
+  $('empty').textContent = keys.length
+    ? 'Không có game nào khớp bộ lọc.'
+    : 'Chưa theo dõi game nào. Mở trang chi tiết của một game rồi bấm "Theo dõi".';
+}
+
 function renderList() {
   storeTabs();
   for (const id of ['views', 'country', 'genre']) $(id).hidden = false;
@@ -330,6 +413,8 @@ function renderList() {
   $('charts').hidden = state.view !== 'ranks' && state.view !== 'genres';
   $('country').hidden = state.view === 'soft';
   $('genre').hidden = state.view === 'genres';
+  $('q').placeholder =
+    state.view === 'genres' ? 'Tìm thể loại' : state.view === 'publishers' ? 'Tìm nhà phát hành' : 'Tìm tên game hoặc nhà phát hành';
 
   const q = $('q').value.trim().toLowerCase();
   const keep = (id) => {
@@ -347,16 +432,59 @@ function renderList() {
     // Ở bảng Doanh thu, hiện thêm hạng Miễn phí: doanh thu cao mà lượt tải thấp là game kiếm tiền hiệu quả.
     const withFree = state.chart === 'grossing' && data.ranks[state.country]?.free;
     const freeRank = withFree ? new Map(data.ranks[state.country].free.map((x, i) => [x[0], i + 1])) : null;
+    // Ở bảng Đặt trước của TapTap, hiện số lượt đặt trước và mức tăng so với hôm qua.
+    const withReserve = state.chart === 'reserve';
+    const grow = (v) => (v === null || v === undefined ? '' : v > 0 ? `<span class="up">+${v.toLocaleString('vi-VN')}</span>` : v < 0 ? `<span class="down">${v.toLocaleString('vi-VN')}</span>` : '<span class="flat">–</span>');
     head = '<th class="rank">#</th><th>Game</th><th class="genre">Thể loại</th>' +
-      (withFree ? '<th class="num" title="Hạng của game này trên bảng Miễn phí ở cùng nước">Hạng miễn phí</th>' : '') +
+      (withFree ? '<th class="num wide-only" title="Hạng của game này trên bảng Miễn phí ở cùng nước">Hạng miễn phí</th>' : '') +
+      (withReserve ? '<th class="num">Đặt trước</th><th class="num wide-only" title="Số lượt đặt trước tăng thêm so với hôm qua">Tăng hôm qua</th>' : '') +
+      '<th class="spark wide-only" title="Thứ hạng trong 30 ngày gần đây; đường đi lên là hạng tốt lên">30 ngày</th>' +
+      '<th class="num wide-only" title="Số ngày liên tục nằm trong top 50 của bảng này">Trong top 50</th>' +
       '<th class="delta" title="Thay đổi thứ hạng so với hôm qua">Hôm qua</th>' +
       '<th class="delta" title="Thay đổi thứ hạng so với 7 ngày trước">7 ngày</th>';
     const list = data.ranks[state.country]?.[state.chart] ?? [];
     total = list.length;
-    list.forEach(([id, d1, d7], i) => {
+    list.forEach(([id, d1, d7, days], i) => {
       if (!keep(id)) return;
-      const free = withFree ? `<td class="num note">${freeRank.has(id) ? '#' + freeRank.get(id) : 'ngoài bảng'}</td>` : '';
-      html.push(`<tr><td class="rank">${i + 1}</td>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td>${free}${deltaCell(d1)}${deltaCell(d7)}</tr>`);
+      const a = data.apps[id];
+      const free = withFree ? `<td class="num note wide-only">${freeRank.has(id) ? '#' + freeRank.get(id) : 'ngoài bảng'}</td>` : '';
+      const reserve = withReserve
+        ? `<td class="num note">${a.rc ? a.rc.toLocaleString('vi-VN') : ''}</td><td class="num note wide-only">${grow(a.rd1)}</td>`
+        : '';
+      html.push(
+        `<tr><td class="rank">${i + 1}</td>${gameCell(id)}<td class="genre">${esc(a.g)}</td>${free}${reserve}` +
+          `<td class="spark wide-only" data-spark="${esc(id)}"></td>` +
+          `<td class="num note wide-only">${days ? days + ' ngày' : ''}</td>${deltaCell(d1)}${deltaCell(d7)}</tr>`
+      );
+    });
+  } else if (state.view === 'publishers') {
+    // Gom mọi bảng của nước đang chọn theo nhà phát hành.
+    const byDev = new Map();
+    for (const chart of data.charts) {
+      (data.ranks[state.country]?.[chart] ?? []).forEach(([id], i) => {
+        const dev = data.apps[id].d;
+        if (!dev) return;
+        const p = byDev.get(dev) ?? byDev.set(dev, { dev, games: new Map() }).get(dev);
+        const best = p.games.get(id);
+        if (!best || i + 1 < best.rank) p.games.set(id, { rank: i + 1, chart });
+      });
+    }
+    const list = [...byDev.values()]
+      .map((p) => ({ ...p, top: [...p.games.entries()].sort((a, b) => a[1].rank - b[1].rank) }))
+      .sort((a, b) => b.games.size - a.games.size || a.top[0][1].rank - b.top[0][1].rank);
+    hint = list.length
+      ? `Nhà phát hành xếp theo số game đang có mặt trên các bảng tại ${where}. Bấm vào tên để xem các game của họ.`
+      : 'Store này không cung cấp tên nhà phát hành.';
+    head = '<th class="rank">#</th><th>Nhà phát hành</th><th class="num">Số game</th><th>Game hạng cao nhất</th>';
+    total = list.length;
+    list.forEach((p, i) => {
+      if (q && !p.dev.toLowerCase().includes(q)) return;
+      if (state.genre && ![...p.games.keys()].some((id) => data.apps[id].g === state.genre)) return;
+      const [bestId, best] = p.top[0];
+      html.push(
+        `<tr><td class="rank">${i + 1}</td><td><a class="back" href="#" data-dev="${esc(p.dev)}">${esc(p.dev)}</a></td>` +
+          `<td class="num"><b>${p.games.size}</b></td><td class="note" style="white-space:normal">${esc(data.apps[bestId].n)} · #${best.rank} ${esc(CHART[best.chart] ?? best.chart)}</td></tr>`
+      );
     });
   } else if (state.view === 'soft') {
     hint = 'Ứng viên soft launch: game miễn phí mới ra (60 ngày) hoặc mới xuất hiện (30 ngày) mà chỉ có mặt ở tối đa 3 nước. Danh sách này không lọc theo quốc gia.';
@@ -404,18 +532,30 @@ function renderList() {
     total = list.length;
     for (const [id, chart, rank, gain, firstTop] of list) {
       if (!keep(id)) continue;
+      // Dấu vết cập nhật: game ra bản mới trong đúng khoảng thời gian đang so sánh.
+      const updated = data.risingBase && data.apps[id].up?.some((d) => d >= data.risingBase);
       const change =
         (gain !== null ? `<span class="up">▲ ${gain}</span>` : '') +
-        (firstTop ? ` <span class="badge">VÀO TOP 50</span>` : '');
+        (firstTop ? ` <span class="badge">VÀO TOP 50</span>` : '') +
+        (updated ? ` <span class="badge" title="Game ra bản cập nhật trong khoảng thời gian này">SAU CẬP NHẬT</span>` : '');
       html.push(`<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note">${esc(CHART[chart] ?? chart)}</td><td class="rank">${rank}</td><td class="delta">${change}</td></tr>`);
     }
   }
 
   $('head').innerHTML = `<tr>${head}</tr>`;
   $('rows').innerHTML = html.join('');
+  $('rows').onclick = (e) => {
+    const a = e.target.closest('a[data-dev]');
+    if (!a) return;
+    e.preventDefault();
+    $('q').value = a.dataset.dev;
+    set({ view: 'ranks' });
+  };
+  if (state.view === 'ranks') drawSparks();
   $('hint').textContent = hint;
   $('hint').hidden = !hint;
-  $('count').textContent = total ? `${html.length}/${total} game` : '';
+  const unit = state.view === 'genres' ? 'thể loại' : state.view === 'publishers' ? 'nhà phát hành' : 'game';
+  $('count').textContent = total ? `${html.length}/${total} ${unit}` : '';
   $('empty').hidden = html.length > 0;
   $('empty').textContent = total
     ? 'Không có game nào khớp bộ lọc.'
@@ -424,12 +564,73 @@ function renderList() {
       : 'Chưa có game nào đạt điều kiện. Danh sách này cần vài ngày dữ liệu để có ý nghĩa.';
 }
 
+// Lịch sử hạng theo ngày của một nước: mỗi phần tử là { bảng: [id theo thứ hạng] } hoặc null.
+function loadDays(storeId, country, dates) {
+  return Promise.all(
+    dates.map((d) => {
+      const key = `${storeId}/${d}_${country}`;
+      dayCache[key] ??= fetch(`data/days/${key}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      return dayCache[key];
+    })
+  );
+}
+
+// Đường xu hướng 30 ngày ở từng dòng của bảng xếp hạng. Đường đi lên là hạng tốt lên.
+async function drawSparks() {
+  const token = ++drawToken;
+  const store = index.stores.find((s) => s.id === state.store);
+  const dates = store.dates.slice(-30);
+  if (dates.length < 2) return;
+  const { country, chart } = state;
+  const days = await loadDays(store.id, country, dates);
+  if (token !== drawToken || state.view !== 'ranks' || state.app) return;
+  const position = days.map((day) => new Map((day?.[chart] ?? []).map((id, i) => [id, i + 1])));
+  const worst = Math.max(50, ...position.map((m) => m.size));
+  const W = 84, H = 24;
+  for (const cell of document.querySelectorAll('td[data-spark]')) {
+    const ranks = position.map((m) => m.get(cell.dataset.spark) ?? null);
+    const points = ranks
+      .map((r, i) => (r === null ? null : [2 + (i * (W - 4)) / (dates.length - 1), 2 + ((r - 1) * (H - 4)) / (worst - 1)]))
+      .filter(Boolean);
+    if (points.length < 2) continue;
+    const [lx, ly] = points.at(-1);
+    const seen = ranks.filter((r) => r !== null);
+    cell.innerHTML =
+      `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Hạng từ #${seen[0]} tới #${seen.at(-1)}">` +
+      `<title>Từ #${seen[0]} tới #${seen.at(-1)} trong ${seen.length} ngày có dữ liệu</title>` +
+      `<polyline points="${points.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--s1)" stroke-width="1.5" stroke-linejoin="round"/>` +
+      `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="2" fill="var(--s1)"/></svg>`;
+  }
+}
+
+const WATCH_KEY = 'gmt-watch';
+function getWatch() {
+  try {
+    const v = JSON.parse(localStorage.getItem(WATCH_KEY) ?? '[]');
+    return Array.isArray(v) ? v : [];
+  } catch (e) {
+    return [];
+  }
+}
+function toggleWatch(key) {
+  const list = getWatch();
+  const next = list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
+  try {
+    localStorage.setItem(WATCH_KEY, JSON.stringify(next));
+  } catch (e) {
+    alert('Trình duyệt không cho lưu danh sách theo dõi (có thể đang ở chế độ ẩn danh).');
+  }
+  return next.includes(key);
+}
+
 function renderDetail() {
   const id = state.app;
   const a = data.apps[id];
   const icon = safeUrl(a.i);
   const url = safeUrl(a.u);
   const store = index.stores.find((s) => s.id === state.store);
+  const watchKey = `${state.store}:${id}`;
+  const watching = getWatch().includes(watchKey);
   const facts = [
     a.g && `Thể loại: ${esc(a.g)}`,
     a.r && `Phát hành: ${dmy(a.r)}`,
@@ -449,7 +650,8 @@ function renderDetail() {
     .join('');
 
   $('detail').innerHTML =
-    `<div class="controls"><a class="back" href="${esc(hashFor({ app: '' }))}">← Quay lại danh sách</a></div>` +
+    `<div class="controls"><a class="back" href="${esc(hashFor({ app: '' }))}">← Quay lại danh sách</a>` +
+    `<button type="button" class="btn${watching ? ' on' : ''}" id="watch" style="margin-left:auto">${watching ? '★ Đang theo dõi' : '☆ Theo dõi'}</button></div>` +
     '<div class="card pad"><div class="hero">' +
     (icon ? `<img src="${esc(icon)}" alt="" referrerpolicy="no-referrer">` : '<img alt="">') +
     `<div class="info"><h2>${esc(a.n)}</h2><div class="dev">${esc(a.d)}</div><div class="facts">${facts.map((f) => `<span>${f}</span>`).join('')}</div></div></div></div>` +
@@ -463,6 +665,11 @@ function renderDetail() {
   $('places').onclick = (e) => {
     const tr = e.target.closest('tr[data-country]');
     if (tr) set({ country: tr.dataset.country });
+  };
+  $('watch').onclick = () => {
+    const on = toggleWatch(watchKey);
+    $('watch').classList.toggle('on', on);
+    $('watch').textContent = on ? '★ Đang theo dõi' : '☆ Theo dõi';
   };
   drawHistory(id, store);
   if (a.x) drawOthers(id, a.x);
@@ -501,13 +708,7 @@ async function drawHistory(id, store) {
   const token = ++drawToken;
   const dates = store.dates;
   const country = state.country;
-  const days = await Promise.all(
-    dates.map((d) => {
-      const key = `${store.id}/${d}_${country}`;
-      dayCache[key] ??= fetch(`data/days/${key}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-      return dayCache[key];
-    })
-  );
+  const days = await loadDays(store.id, country, dates);
   if (token !== drawToken || !$('plot')) return;
 
   // series[chart] = hạng theo từng ngày, null nếu hôm đó không có trong bảng
@@ -546,6 +747,16 @@ async function drawHistory(id, store) {
   const xTicks = n <= 2 ? dates.map((_, i) => i) : [0, Math.floor((n - 1) / 2), n - 1];
   for (const i of xTicks) svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${dm(dates[i])}</text>`;
 
+  // Dấu vết cập nhật: vạch đứt nét ở ngày game ra bản mới (lấy ngày có dữ liệu gần nhất về sau).
+  const updateAt = new Set();
+  for (const up of data.apps[id].up ?? []) {
+    const i = dates.findIndex((d) => d >= up);
+    if (i !== -1) updateAt.add(i);
+  }
+  for (const i of updateAt) {
+    svg += `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>`;
+  }
+
   const labels = [];
   for (const chart of charts) {
     const color = col(chart);
@@ -576,6 +787,7 @@ async function drawHistory(id, store) {
   $('plot').innerHTML =
     `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ thứ hạng theo thời gian">${svg}</svg>` +
     '<div class="tip" id="tip" hidden></div>' +
+    (updateAt.size ? '<p class="hint" style="margin:8px 0 0">Vạch đứt nét: ngày game ra bản cập nhật.</p>' : '') +
     (n < 2 ? '<p class="hint" style="margin:8px 0 0">Mới có 1 ngày dữ liệu. Đường biểu đồ sẽ hiện dần qua từng ngày.</p>' : '');
 
   const el = $('plot').querySelector('svg');
@@ -590,6 +802,7 @@ async function drawHistory(id, store) {
     cross.setAttribute('visibility', 'visible');
     tip.innerHTML =
       `<b>${dmy(dates[i])}</b>` +
+      (updateAt.has(i) ? '<div>Ra bản cập nhật</div>' : '') +
       charts
         .map((c) => `<div><i style="background:${col(c)}"></i>${esc(CHART[c] ?? c)}: ${series[c][i] === null ? 'ngoài bảng' : '#' + series[c][i]}</div>`)
         .join('');

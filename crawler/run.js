@@ -4,7 +4,7 @@
 import path from 'node:path';
 import {
   ROOT, DATA, today, addDays, readJson, writeJson, writeJsonLines,
-  readSnapshot, writeSnapshot,
+  readSnapshot, writeSnapshot, readMetrics, writeMetrics, appendUpdate,
 } from './lib.js';
 import * as gplay from './sources/gplay.js';
 import * as ios from './sources/ios.js';
@@ -56,11 +56,17 @@ for (const source of SOURCES) {
 
     if (result.rows.length) {
       // Gộp với file của hôm nay: bảng nào lấy được thì thay, bảng nào lỗi thì giữ bản cũ.
-      const fresh = new Set(result.rows.map((r) => `${r.country}|${r.chart}`));
-      const kept = (readSnapshot(date, source.id) ?? []).filter(
-        (r) => !fresh.has(`${r.country}|${r.chart}`)
-      );
-      writeSnapshot(date, source.id, [...kept, ...result.rows]);
+      // Bảng lấy dở (lỗi giữa chừng) chỉ được thay bản cũ trong ngày khi nó dài hơn bản cũ.
+      const keyOf = (r) => `${r.country}|${r.chart}`;
+      const countBy = (list) => list.reduce((m, r) => m.set(keyOf(r), (m.get(keyOf(r)) ?? 0) + 1), new Map());
+      const existing = readSnapshot(date, source.id) ?? [];
+      const had = countBy(existing);
+      const got = countBy(result.rows);
+      const worse = new Set((result.partial ?? []).filter((k) => (had.get(k) ?? 0) >= (got.get(k) ?? 0)));
+      const incoming = result.rows.filter((r) => !worse.has(keyOf(r)));
+      const fresh = new Set(incoming.map(keyOf));
+      const kept = existing.filter((r) => !fresh.has(keyOf(r)));
+      writeSnapshot(date, source.id, [...kept, ...incoming]);
 
       for (const [appId, info] of Object.entries(result.apps)) {
         const key = `${source.id}:${appId}`;
@@ -69,6 +75,15 @@ for (const source of SOURCES) {
         const old = apps[key] ?? {};
         const clean = Object.fromEntries(Object.entries(info).filter(([, v]) => v !== null && v !== ''));
         apps[key] = { first_seen: date, ...old, ...clean, country: old.country ?? info.country };
+      }
+
+      // Số lượt đặt trước thay đổi mỗi ngày nên lưu riêng theo ngày, để tính được tốc độ tăng.
+      const metrics = Object.entries(result.apps)
+        .filter(([, info]) => info.reserves)
+        .map(([appId, info]) => [appId, info.reserves]);
+      if (metrics.length) {
+        const merged = new Map([...(readMetrics(date, source.id) ?? []), ...metrics]);
+        writeMetrics(date, source.id, merged);
       }
 
       if (source.fetchDetails && !noDetails) {
@@ -86,7 +101,19 @@ for (const source of SOURCES) {
               const clean = Object.fromEntries(
                 Object.entries(info ?? {}).filter(([, v]) => v !== null)
               );
-              apps[key] = { ...apps[key], ...clean, details_at: date };
+              // Ngày cập nhật đổi so với lần xem trước nghĩa là game vừa ra bản mới: ghi vào nhật ký.
+              const before = apps[key]?.updated;
+              if (before && clean.updated && clean.updated > before) {
+                appendUpdate(date, source.id, appId, clean.updated);
+              }
+              if (info) {
+                apps[key] = { ...apps[key], ...clean, details_at: date, details_fail: 0 };
+              } else {
+                // Lấy chi tiết lỗi: thử lại ở các lượt sau, tối đa 3 lần rồi mới chờ đủ một tuần.
+                const fails = (apps[key]?.details_fail ?? 0) + 1;
+                apps[key] = { ...apps[key], details_fail: fails };
+                if (fails >= 3) Object.assign(apps[key], { details_at: date, details_fail: 0 });
+              }
             }
           } catch (e) {
             log(`lấy chi tiết: LỖI ${e.message}`);
@@ -137,7 +164,7 @@ if (!only && !countriesOverride) {
   // Báo cáo tuần: lượt chạy đầu tiên của ngày thứ Hai (giờ UTC, tức sáng thứ Hai giờ Việt Nam).
   if (summary && new Date().getUTCDay() === 1 && !reportExists(date)) {
     try {
-      const report = writeReport();
+      const report = writeReport(date);
       await notifyWeekly(report, config.dashboardUrl);
     } catch (e) {
       console.error(`[report] LỖI ${e.message}`);
