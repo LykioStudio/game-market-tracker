@@ -11,7 +11,7 @@ const COUNTRY = {
   ww: 'Quốc tế',
 };
 const CHART = {
-  beta: 'beta',
+  beta: 'beta', top: 'top game',
   free: 'miễn phí', paid: 'trả phí', grossing: 'doanh thu',
   hot: 'hot', pop: 'chơi nhiều', new: 'mới ra', reserve: 'đặt trước', sell: 'bán chạy', exclusive: 'độc quyền',
 };

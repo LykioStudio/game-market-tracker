@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ROOT, DATA, DOCS_DATA, addDays, readJson, writeJson, readSnapshot, snapshotDates,
 } from './lib.js';
+import { buildMatches } from './match.js';
 
 const HISTORY_DAYS = 90; // số ngày lịch sử đưa lên dashboard cho trang chi tiết
 const NEW_SEEN_DAYS = 7; // "game mới": lần đầu thấy trong 7 ngày
@@ -41,6 +42,7 @@ export function analyze() {
   const status = readJson(path.join(DATA, 'status.json'), { sources: {} });
   const stores = [];
   const summary = [];
+  const outputs = [];
 
   fs.rmSync(DOCS_DATA, { recursive: true, force: true });
 
@@ -139,11 +141,7 @@ export function analyze() {
     // Giữ thứ tự quốc gia và bảng như trong config.
     const countries = cfg.countries.filter((c) => ranks[c]);
     const charts = cfg.charts.filter((c) => countries.some((cc) => ranks[cc][c]));
-    writeJson(
-      path.join(DOCS_DATA, `${store}.json`),
-      { store, date, countries, charts, ranks, apps: usedApps, fresh, rising, risingBase: baseDate },
-      false
-    );
+    outputs.push({ store, date, countries, charts, ranks, apps: usedApps, fresh, rising, risingBase: baseDate });
     const name = cfg.name ?? store;
     stores.push({ id: store, name, date, days: allDates.length, rows: rows.length, dates });
 
@@ -173,6 +171,26 @@ export function analyze() {
         `${fresh.length} game mới, ${summary.at(-1).risingCount} lượt đang nổi`
     );
   }
+
+  // Đối chiếu chéo: mỗi game ghi kèm các bản của nó đang có mặt trên bảng xếp hạng ở store khác.
+  const groupOf = buildMatches(apps);
+  const onChart = new Set(outputs.flatMap((o) => Object.keys(o.apps).map((appId) => `${o.store}:${appId}`)));
+  let linked = 0;
+  for (const o of outputs) {
+    for (const [appId, a] of Object.entries(o.apps)) {
+      const self = `${o.store}:${appId}`;
+      const others = groupOf(self)
+        .filter((k) => k !== self && onChart.has(k))
+        .slice(0, 8)
+        .map((k) => [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)]);
+      if (others.length) {
+        a.x = others;
+        linked++;
+      }
+    }
+    writeJson(path.join(DOCS_DATA, `${o.store}.json`), o, false);
+  }
+  console.log(`[analyze] đối chiếu chéo: ${linked} game có mặt ở từ 2 nơi trở lên`);
 
   writeJson(path.join(DOCS_DATA, 'index.json'), {
     updated: status.updated ?? new Date().toISOString(),

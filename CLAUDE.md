@@ -41,6 +41,15 @@ bảng weekly của nó trả rỗng nên bỏ. id game bản quốc tế có ti
 biết hai bản này có trả dữ liệu cho IP của GitHub không, xem
 `data/status.json` sau lượt chạy tự động.
 
+Giai đoạn 4 đã có code. Huawei AppGallery (`sources/huawei.js`, mã nước
+`ww`): chỉ có một bảng "Game Rankings" (chart `top`, lấy 200 game), không có
+bảng doanh thu hay bảng theo nước. AppGallery chọn vùng theo IP của máy gọi,
+nên dữ liệu chạy local (Việt Nam) khác với chạy trên Actions (Mỹ); dữ liệu
+chính thức là bản của Actions. Đối chiếu chéo nằm ở `match.js`: ghép bằng
+package name và mã App Store, rồi tên + nhà phát hành (chỉ Google Play và
+iOS). Trường hợp máy không nhận ra thì thêm tay vào `data/matches.json`, dạng
+`{"groups": [["gplay:com.x", "ios:123", "huawei:C1"]]}`.
+
 Trước khi commit: `git pull --rebase` trước, vì Actions tự commit vào `data/`
 và `docs/data/`. Nếu vướng xung đột ở `docs/data/` thì bỏ bản local rồi chạy
 lại `node analyze.js`.

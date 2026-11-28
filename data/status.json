@@ -23,7 +23,15 @@
       "status": "ok",
       "fail_streak": 0,
       "last_success": "2026-11-28T04:10:19.477Z"
+    },
+    "huawei": {
+      "last_run": "2026-11-28T04:16:17.797Z",
+      "rows": 200,
+      "errors": [],
+      "status": "ok",
+      "fail_streak": 0,
+      "last_success": "2026-11-28T04:16:17.797Z"
     }
   },
-  "updated": "2026-11-28T04:11:38.999Z"
+  "updated": "2026-11-28T04:16:32.418Z"
 }

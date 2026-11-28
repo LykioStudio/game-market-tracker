@@ -9,10 +9,11 @@ import {
 import * as gplay from './sources/gplay.js';
 import * as ios from './sources/ios.js';
 import * as taptap from './sources/taptap.js';
+import * as huawei from './sources/huawei.js';
 import { analyze } from './analyze.js';
 import { notify } from './notify.js';
 
-const SOURCES = [gplay, ios, taptap];
+const SOURCES = [gplay, ios, taptap, huawei];
 const APPS_FILE = path.join(DATA, 'apps.json');
 const STATUS_FILE = path.join(DATA, 'status.json');
 

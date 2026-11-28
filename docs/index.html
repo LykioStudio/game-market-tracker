@@ -146,7 +146,7 @@ const COUNTRY = {
 };
 const CHART = {
   free: 'Miễn phí', paid: 'Trả phí', grossing: 'Doanh thu',
-  hot: 'Hot', pop: 'Chơi nhiều', new: 'Mới ra', reserve: 'Đặt trước', sell: 'Bán chạy', exclusive: 'Độc quyền', beta: 'Beta',
+  hot: 'Hot', pop: 'Chơi nhiều', new: 'Mới ra', reserve: 'Đặt trước', sell: 'Bán chạy', exclusive: 'Độc quyền', beta: 'Beta', top: 'Top game',
 };
 // Màu theo vị trí của bảng trong store, cố định với từng bảng.
 const col = (chart) => `var(--s${data.charts.indexOf(chart) + 1})`;
@@ -366,6 +366,7 @@ function renderDetail() {
     `<div class="info"><h2>${esc(a.n)}</h2><div class="dev">${esc(a.d)}</div><div class="facts">${facts.map((f) => `<span>${f}</span>`).join('')}</div></div></div></div>` +
     `<div class="card pad"><h2>Thứ hạng theo thời gian tại ${esc(countryName(state.country))}</h2>` +
     '<div class="legend" id="legend"></div><div class="plot" id="plot"><div class="empty">Đang tải lịch sử…</div></div></div>' +
+    (a.x ? '<div class="card" id="others"></div>' : '') +
     '<div class="card"><table><thead><tr><th>Quốc gia (bấm để xem biểu đồ)</th>' +
     data.charts.map((c) => `<th class="num">${esc(CHART[c] ?? c)}</th>`).join('') +
     `</tr></thead><tbody id="places">${rows}</tbody></table></div>`;
@@ -375,6 +376,36 @@ function renderDetail() {
     if (tr) set({ country: tr.dataset.country });
   };
   drawHistory(id, store);
+  if (a.x) drawOthers(id, a.x);
+}
+
+// Cùng game này trên các store khác: tên, hạng tốt nhất hiện tại, bấm để sang trang chi tiết bên đó.
+async function drawOthers(id, links) {
+  const rows = [];
+  for (const [storeId, otherId] of links) {
+    const other = await loadStore(storeId).catch(() => null);
+    const app = other?.apps[otherId];
+    if (!app) continue;
+    let best = null;
+    for (const c of other.countries) {
+      for (const ch of other.charts) {
+        const i = (other.ranks[c]?.[ch] ?? []).findIndex((x) => x[0] === otherId);
+        if (i !== -1 && (!best || i + 1 < best.rank)) best = { rank: i + 1, c, ch };
+      }
+    }
+    const name = index.stores.find((s) => s.id === storeId)?.name ?? storeId;
+    const href = '#' + new URLSearchParams({ store: storeId, app: otherId });
+    rows.push(
+      `<tr><td>${esc(name)}</td><td><a class="back" href="${esc(href)}">${esc(app.n)}</a></td>` +
+        `<td class="num">${best ? `#${best.rank} ${esc(CHART[best.ch] ?? best.ch)}, ${esc(countryName(best.c))}` : ''}</td></tr>`
+    );
+  }
+  if (state.app !== id || !$('others')) return;
+  $('others').innerHTML = rows.length
+    ? '<table><thead><tr><th>Cũng có trên</th><th>Tên ở đó</th><th class="num">Hạng tốt nhất hiện tại</th></tr></thead>' +
+      `<tbody>${rows.join('')}</tbody></table>`
+    : '';
+  $('others').hidden = !rows.length;
 }
 
 async function drawHistory(id, store) {

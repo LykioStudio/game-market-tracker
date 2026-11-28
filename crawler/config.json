@@ -26,6 +26,13 @@
       "countries": ["cn", "ww"],
       "charts": ["hot", "pop", "new", "reserve", "sell", "exclusive", "beta"],
       "limit": 150
+    },
+    "huawei": {
+      "enabled": true,
+      "name": "AppGallery",
+      "countries": ["ww"],
+      "charts": ["top"],
+      "limit": 200
     }
   }
 }
