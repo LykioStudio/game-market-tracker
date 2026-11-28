@@ -67,6 +67,21 @@ trang chi tiết lưu trong trình duyệt (localStorage, xem ở Tổng hợp �
 theo dõi), và mảng `watchlist` trong `config.json` (dạng `"gplay:com.x"`)
 dùng cho tin Telegram hằng ngày. Tất cả mới thử trên dữ liệu giả 9 ngày.
 
+Bắt game mới sớm hơn đã có code (2026-11-28), xem mục 5 của `PLAN.md`:
+bảng thể loại con (`fetchGenreCharts` trong `gplay.js` và `ios.js`, bật tắt ở
+`genreCharts` của từng nguồn trong `config.json`, snapshot riêng
+`{ngày}_{store}-genre.csv`); dò game mới của nhà phát hành (`publishers.js`,
+cấu hình ở `publishers` trong `config.json`, trạng thái ở
+`data/publishers.json`, chạy riêng bằng `node run.js --only publishers`); tab
+"Bảng điểm game mới" (`newgames.js`). Trường `via` trong `apps.json` ghi game
+được thấy lần đầu ở đâu ngoài bảng chính (`genre` hoặc `dev`); `analyze.js`
+dựa vào đó để không coi ngày đầu của bảng thể loại con là "game mới". Đã thử
+gọi store thật cho Việt Nam và thử trên dữ liệu giả 10 ngày; chưa chạy trên
+Actions. Google Play tra nhà phát hành bằng tên, một số tên không tra được
+cho tới khi có `dev_id` từ trang chi tiết (làm mới mỗi tuần), và mỗi nhà
+phát hành chỉ trả tối đa khoảng 100 app. `detailsPerRun` của Google Play
+tăng lên 500 để kịp lấy chi tiết cho game từ bảng thể loại con.
+
 Để thử trên dữ liệu nhiều ngày mà không đụng dữ liệu thật: sao chép `data/`,
 `crawler/config.json`, `docs/index.html` sang thư mục khác, đặt `GMT_ROOT`
 trỏ tới đó rồi chạy `node analyze.js`. Không commit kết quả chạy Huawei trên
@@ -88,6 +103,7 @@ dashboard ở `market.lykiostudio.com` (xem mục 7 của `PLAN.md`).
 Lệnh hay dùng (chạy trong thư mục `crawler/`):
 
 - `node run.js`: chạy một lượt đầy đủ. Thêm `--countries us,vn` để thử nhanh,
-  `--only gplay` để chạy một nguồn, `--no-details` để bỏ bước lấy chi tiết.
+  `--only gplay` để chạy một nguồn, `--only publishers` để chỉ dò nhà phát
+  hành, `--no-details` để bỏ bước lấy chi tiết.
 - `node analyze.js`: chỉ tính lại `docs/data` từ snapshot.
 - `node preview.js`: xem dashboard tại http://localhost:8080.

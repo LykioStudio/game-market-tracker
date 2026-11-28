@@ -2,6 +2,12 @@
   "delayMs": 1500,
   "dashboardUrl": "https://market.lykiostudio.com",
   "watchlist": [],
+  "publishers": {
+    "enabled": true,
+    "auto": 40,
+    "perRun": 30,
+    "follow": []
+  },
   "revenueWeights": {
     "us": 1.0, "cn": 0.9, "jp": 0.55, "kr": 0.25, "de": 0.14, "gb": 0.13, "tw": 0.12, "fr": 0.09,
     "br": 0.05, "in": 0.04, "id": 0.04, "th": 0.04, "vn": 0.03, "default": 0.03
@@ -14,8 +20,9 @@
       "charts": ["free", "paid", "grossing"],
       "limit": 200,
       "lang": "en",
-      "detailsPerRun": 250,
-      "detailsDelayMs": 600
+      "detailsPerRun": 500,
+      "detailsDelayMs": 600,
+      "genreCharts": { "enabled": true, "countries": ["us", "jp", "kr", "vn"], "charts": ["free"], "limit": 100 }
     },
     "ios": {
       "enabled": true,
@@ -23,7 +30,8 @@
       "countries": ["us", "jp", "kr", "tw", "de", "gb", "fr", "br", "in", "id", "th", "vn", "cn"],
       "charts": ["free", "paid", "grossing"],
       "limit": 100,
-      "detailsPerRun": 1000
+      "detailsPerRun": 1000,
+      "genreCharts": { "enabled": true, "countries": ["us", "jp", "kr", "vn"], "charts": ["free"], "limit": 100 }
     },
     "taptap": {
       "enabled": true,

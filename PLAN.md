@@ -68,10 +68,13 @@ id, th, vn. iOS thêm cn. Danh sách nằm trong `crawler/config.json`.
     │  ├─ sources/taptap.js
     │  ├─ sources/huawei.js
     │  ├─ analyze.js
+    │  ├─ newgames.js          bảng điểm game mới
+    │  ├─ publishers.js        dò game mới của nhà phát hành
     │  └─ notify.js
     ├─ data/
     │  ├─ snapshots/YYYY/MM/YYYY-MM-DD_{store}.csv
     │  ├─ apps.json            từ điển game
+    │  ├─ publishers.json      game đã biết của từng nhà phát hành đang theo dõi
     │  └─ status.json          lần chạy gần nhất của từng nguồn
     └─ docs/                   dashboard (GitHub Pages)
        ├─ index.html
@@ -113,6 +116,19 @@ Nâng cao (giai đoạn 3 trở đi, theo thứ tự nên làm):
 9. Dấu vết cập nhật: nhảy hạng trùng với bản cập nhật.
 10. Watchlist riêng.
 11. Báo cáo tuần tự động.
+
+Bắt game mới sớm hơn (thêm 2026-11-28, đã có code):
+
+1. Bảng thể loại con: quét thêm bảng Miễn phí của từng thể loại game (Google
+   Play 17 thể loại, iOS 16 thể loại, top 100) ở us, jp, kr, vn. Lưu ở file
+   riêng `YYYY-MM-DD_{store}-genre.csv`, tên bảng dạng `free.puzzle`. Chỉ dùng
+   để tìm game mới và chấm bảng điểm, không hiện thành bảng xếp hạng riêng.
+2. Game mới của nhà phát hành: mỗi ngày xem danh sách game của 40 nhà phát
+   hành có nhiều game trên bảng nhất, cộng các tên trong `publishers.follow`
+   của `config.json`. Game chưa từng thấy và phát hành trong 60 ngày thì ghi
+   vào `apps.json` với `via: "dev"`, hiện ở tab Game mới dù chưa vào bảng nào.
+3. Bảng điểm game mới: game ra mắt trong 45 ngày, kèm hạng cao nhất, hạng
+   hiện tại, số nước, hạng doanh thu, hạng ở ngày thứ 7, 14, 30.
 
 ## 6. Lộ trình
 

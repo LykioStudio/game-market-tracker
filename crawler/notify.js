@@ -51,7 +51,12 @@ async function send({ token, chatId }, fullText) {
 export function buildSummary(summary, status, dashboardUrl) {
   const lines = [`<b>Game Market Tracker</b> · ${summary[0]?.date ?? ''}`];
   for (const s of summary) {
-    lines.push('', `<b>${esc(s.name)}</b>: ${s.games} game, ${s.freshCount} game mới, ${s.risingCount} lượt đang nổi`);
+    const early = s.earlyCount ? ` (+${s.earlyCount} ở bảng thể loại)` : '';
+    lines.push('', `<b>${esc(s.name)}</b>: ${s.games} game, ${s.freshCount} game mới${early}, ${s.risingCount} lượt đang nổi`);
+    if (s.devNew?.length) {
+      lines.push('Nhà phát hành đang theo dõi vừa ra game:');
+      for (const x of s.devNew) lines.push(`• ${esc(x.name)} (${esc(x.developer)})`);
+    }
     if (s.fresh.length) {
       lines.push('Game mới:');
       for (const x of s.fresh) lines.push(`• ${esc(x.name)} (${where(x)})`);

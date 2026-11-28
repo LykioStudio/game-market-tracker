@@ -22,6 +22,14 @@ export function addDays(date, n) {
   return d.toISOString().slice(0, 10);
 }
 
+// Ngày phát hành: iOS dạng YYYY-MM-DD, Google Play dạng "Feb 3, 2020".
+export function isoDate(s) {
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const t = Date.parse(s + ' UTC');
+  return Number.isNaN(t) ? null : new Date(t).toISOString().slice(0, 10);
+}
+
 export function readJson(file, fallback) {
   if (!fs.existsSync(file)) return fallback;
   return JSON.parse(fs.readFileSync(file, 'utf8'));

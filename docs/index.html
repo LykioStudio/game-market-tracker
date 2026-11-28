@@ -162,8 +162,8 @@ const CHART = {
 // Màu theo vị trí của bảng trong store, cố định với từng bảng.
 const col = (chart) => `var(--s${data.charts.indexOf(chart) + 1})`;
 const VIEW = {
-  ranks: 'Xếp hạng', fresh: 'Game mới', rising: 'Đang nổi', soft: 'Soft launch', genres: 'Thể loại',
-  publishers: 'Nhà phát hành',
+  ranks: 'Xếp hạng', fresh: 'Game mới', score: 'Bảng điểm game mới', rising: 'Đang nổi', soft: 'Soft launch',
+  genres: 'Thể loại', publishers: 'Nhà phát hành',
 };
 const ALL_VIEW = { revenue: 'Điểm doanh thu', watch: 'Đang theo dõi' };
 const ALL = 'all'; // tab tổng hợp nhiều store
@@ -176,6 +176,15 @@ const safeUrl = (u) => (/^https:\/\//.test(u) ? u : '');
 const countryName = (c) => COUNTRY[c] ?? c.toUpperCase();
 const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
 const dmy = (iso) => (iso ? `${dm(iso)}/${iso.slice(0, 4)}` : '');
+// Tên bảng: "free" -> Miễn phí; bảng thể loại con "free.role_playing" -> Role Playing.
+function chartName(c) {
+  const dot = c.indexOf('.');
+  if (dot === -1) return CHART[c] ?? c;
+  return c.slice(dot + 1).split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+}
+// [hạng, nước, bảng] -> "#12 Puzzle, Mỹ"
+const placeText = (p) => `#${p[0]}${p[2] && p[2] !== 'free' ? ' ' + esc(chartName(p[2])) : ''}, ${esc(countryName(p[1]))}`;
+const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 
 const cache = {};
 const dayCache = {};
@@ -411,7 +420,7 @@ function renderList() {
   if (avail.length && !avail.includes(state.chart)) state.chart = avail[0];
   segment($('charts'), avail.map((c) => [c, CHART[c] ?? c]), state.chart, (c) => set({ chart: c }));
   $('charts').hidden = state.view !== 'ranks' && state.view !== 'genres';
-  $('country').hidden = state.view === 'soft';
+  $('country').hidden = state.view === 'soft' || state.view === 'score';
   $('genre').hidden = state.view === 'genres';
   $('q').placeholder =
     state.view === 'genres' ? 'Tìm thể loại' : state.view === 'publishers' ? 'Tìm nhà phát hành' : 'Tìm tên game hoặc nhà phát hành';
@@ -512,16 +521,70 @@ function renderList() {
       );
     }
   } else if (state.view === 'fresh') {
-    hint = `Game phát hành trong 30 ngày, hoặc lần đầu xuất hiện trên bảng xếp hạng trong 7 ngày, đang có mặt ở ${where}.`;
+    hint = `Game phát hành trong 30 ngày, hoặc lần đầu xuất hiện trên bảng xếp hạng trong 7 ngày, đang có mặt ở ${where}. ` +
+      'Nhãn "BẢNG THỂ LOẠI" là game mới chỉ có trên bảng thể loại con, chưa vào bảng chung. ' +
+      'Nhãn "NHÀ PHÁT HÀNH" là game vừa ra của nhà phát hành đang theo dõi, chưa vào bảng nào (không lọc theo quốc gia).';
     head = `<th>Game</th><th class="genre">Thể loại</th><th>Vì sao là mới</th><th class="num">Hạng tại ${esc(where)}</th>`;
+    const reasonOf = (why, date) => (why === 'released' ? `Phát hành ${dmy(date)}` : `Lần đầu thấy ${dmy(date)}`);
+    for (const [id, released, found] of data.devNew ?? []) {
+      total++;
+      if (!keep(id)) continue;
+      const reason = released ? `Phát hành ${dmy(released)}` : `Phát hiện ${dmy(found)}`;
+      html.push(
+        `<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note">${reason} <span class="badge">NHÀ PHÁT HÀNH</span></td>` +
+          '<td class="num note">Chưa vào bảng</td></tr>'
+      );
+    }
     for (const [id, why, date] of data.fresh) {
       const r = ranksIn(state.country, id);
       if (!Object.keys(r).length) continue;
       total++;
       if (!keep(id)) continue;
       const pos = Object.entries(r).map(([c, n]) => `${esc(CHART[c] ?? c)} #${n}`).join(' · ');
-      const reason = why === 'released' ? `Phát hành ${dmy(date)}` : `Lần đầu thấy ${dmy(date)}`;
-      html.push(`<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note">${reason}</td><td class="num">${pos}</td></tr>`);
+      html.push(`<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note">${reasonOf(why, date)}</td><td class="num">${pos}</td></tr>`);
+    }
+    for (const [id, why, date, chart, rank] of data.early?.[state.country] ?? []) {
+      total++;
+      if (!keep(id)) continue;
+      html.push(
+        `<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note">${reasonOf(why, date)} <span class="badge">BẢNG THỂ LOẠI</span></td>` +
+          `<td class="num">${esc(chartName(chart))} #${rank}</td></tr>`
+      );
+    }
+  } else if (state.view === 'score') {
+    hint = 'Game ra mắt trong 45 ngày gần đây đã đi tới đâu, xếp theo hạng cao nhất từng đạt trên bảng Miễn phí (tính mọi nước). ' +
+      'Cột "Ngày 7 · 14 · 30" là hạng tốt nhất của game vào đúng ngày thứ 7, 14 và 30 sau khi ra mắt. Danh sách này không lọc theo quốc gia.';
+    head = '<th>Game</th><th class="num">Ra mắt</th><th class="num">Hạng cao nhất</th>' +
+      '<th class="num">Hiện tại</th><th class="num wide-only" title="Số nước game đang có mặt, và số nước nhiều nhất từng đạt">Số nước</th>' +
+      '<th class="num wide-only" title="Hạng cao nhất từng đạt trên bảng Doanh thu">Doanh thu</th>' +
+      '<th class="num wide-only" title="Hạng tốt nhất vào ngày thứ 7, 14 và 30 sau khi ra mắt">Ngày 7 · 14 · 30</th>';
+    const list = data.score ?? [];
+    total = list.length;
+    const cpText = (v) => (v === null ? '<span class="flat">…</span>' : v === 0 ? '<span class="down">rớt</span>' : '#' + v[0]);
+    for (const e of list) {
+      if (!keep(e.id)) continue;
+      const age = daysBetween(e.l, data.date);
+      const peak = e.p ? placeText(e.p.slice(0, 2)) : e.gp ? placeText(e.gp) : '';
+      let now;
+      if (!e.n) now = '<span class="badge" title="Hôm nay không còn trên bảng nào">ĐÃ RỜI BẢNG</span>';
+      else {
+        const atPeak = e.p && e.n[2] === 'free' && e.n[0] === e.p[0] && e.d > 1;
+        const move = atPeak
+          ? ' <span class="badge">ĐỈNH</span>'
+          : e.t > 0 ? ` <span class="up">▲${e.t}</span>` : e.t < 0 ? ` <span class="down">▼${-e.t}</span>` : '';
+        now = placeText(e.n) + move;
+      }
+      const gross = e.g
+        ? `#${e.g[0]}, ${esc(countryName(e.g[1]))}${e.gn ? '' : ' <span class="flat">(đã rời)</span>'}`
+        : '<span class="flat">chưa vào</span>';
+      html.push(
+        `<tr>${gameCell(e.id)}` +
+          `<td class="num note" title="${e.w === 'released' ? 'Ngày phát hành' : 'Ngày thấy lần đầu (chưa rõ ngày phát hành)'}">${dm(e.l)}<br>${age} ngày</td>` +
+          `<td class="num note" style="white-space:normal">${peak}</td><td class="num note" style="white-space:normal">${now}</td>` +
+          `<td class="num note wide-only">${e.c}${e.cm > e.c ? ` <span class="flat">(đỉnh ${e.cm})</span>` : ''}</td>` +
+          `<td class="num note wide-only">${gross}</td>` +
+          `<td class="num note wide-only" style="white-space:nowrap">${e.cp.map(cpText).join(' · ')}</td></tr>`
+      );
     }
   } else {
     hint = data.risingBase
@@ -631,6 +694,10 @@ function renderDetail() {
   const store = index.stores.find((s) => s.id === state.store);
   const watchKey = `${state.store}:${id}`;
   const watching = getWatch().includes(watchKey);
+  // Game mới chỉ có trên bảng thể loại con: ghi rõ đang đứng ở đâu, vì bảng chung bên dưới sẽ trống.
+  const genrePlaces = Object.entries(data.early ?? {}).flatMap(([c, list]) =>
+    list.filter((x) => x[0] === id).map((x) => `${esc(chartName(x[3]))} #${x[4]} (${esc(countryName(c))})`)
+  );
   const facts = [
     a.g && `Thể loại: ${esc(a.g)}`,
     a.r && `Phát hành: ${dmy(a.r)}`,
@@ -638,6 +705,7 @@ function renderDetail() {
     a.s && `Điểm: ${a.s}`,
     a.rc && `Đặt trước: ${a.rc.toLocaleString('vi-VN')}`,
     a.f && `Thấy lần đầu: ${dmy(a.f)}`,
+    genrePlaces.length && `Bảng thể loại: ${genrePlaces.join(' · ')}`,
     url && `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Mở trên ${esc(store.name)} ↗</a>`,
   ].filter(Boolean);
 
@@ -724,7 +792,7 @@ async function drawHistory(id, store) {
   }
   const charts = data.charts.filter((c) => series[c].some((v) => v !== null));
   if (!charts.length) {
-    $('plot').innerHTML = '<div class="empty">Game này chưa từng có mặt trên bảng xếp hạng ở nước này.</div>';
+    $('plot').innerHTML = '<div class="empty">Game này chưa từng có mặt trên bảng xếp hạng chung ở nước này.</div>';
     return;
   }
 
