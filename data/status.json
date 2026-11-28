@@ -1,43 +1,43 @@
 {
   "sources": {
     "gplay": {
-      "last_run": "2026-11-28T15:34:37.094Z",
-      "rows": 6117,
+      "last_run": "2026-11-28T20:02:37.626Z",
+      "rows": 6045,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T15:34:37.094Z",
-      "genre_rows": 6484
+      "last_success": "2026-11-28T20:02:37.626Z",
+      "genre_rows": 6450
     },
     "ios": {
-      "last_run": "2026-11-28T15:44:51.517Z",
-      "rows": 3882,
+      "last_run": "2026-11-28T20:12:31.775Z",
+      "rows": 3886,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T15:44:51.517Z",
-      "genre_rows": 6333
+      "last_success": "2026-11-28T20:12:31.775Z",
+      "genre_rows": 6336
     },
     "taptap": {
-      "last_run": "2026-11-28T15:49:13.468Z",
+      "last_run": "2026-11-28T20:17:20.551Z",
       "rows": 1256,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T15:49:13.468Z"
+      "last_success": "2026-11-28T20:17:20.551Z"
     },
     "huawei": {
-      "last_run": "2026-11-28T15:53:21.590Z",
+      "last_run": "2026-11-28T20:21:25.988Z",
       "rows": 0,
       "errors": [
         "ww/top: bảng rỗng"
       ],
       "status": "error",
-      "fail_streak": 3,
+      "fail_streak": 4,
       "last_success": "2026-11-28T04:16:17.797Z"
     }
   },
-  "updated": "2026-11-28T15:53:24.121Z",
+  "updated": "2026-11-28T20:21:38.778Z",
   "publishers": {
     "gplay:SayGames Ltd": "2026-11-28",
     "gplay:Sammy Networks Co.,Ltd.": "2026-11-28",
@@ -119,11 +119,16 @@
     "ios:1267784899": "2026-11-28",
     "ios:1438432084": "2026-11-28",
     "ios:1452111779": "2026-11-28",
-    "ios:1485225410": "2026-11-28"
+    "ios:1485225410": "2026-11-28",
+    "gplay:Level Infinite": "2026-11-28",
+    "gplay:Sảnh Offline": "2026-11-28",
+    "gplay:Topy Games": "2026-11-28",
+    "ios:1396441141": "2026-11-28",
+    "ios:295913422": "2026-11-28"
   },
   "publisher_check": {
-    "last_run": "2026-11-28T15:53:24.121Z",
-    "checked": 0,
+    "last_run": "2026-11-28T20:21:38.778Z",
+    "checked": 5,
     "errors": 0,
     "found": []
   },
