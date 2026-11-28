@@ -9,6 +9,7 @@ import {
 import * as gplay from './sources/gplay.js';
 import * as ios from './sources/ios.js';
 import { analyze } from './analyze.js';
+import { notify } from './notify.js';
 
 const SOURCES = [gplay, ios];
 const APPS_FILE = path.join(DATA, 'apps.json');
@@ -109,11 +110,22 @@ status.updated = new Date().toISOString();
 writeJsonLines(APPS_FILE, apps);
 writeJson(STATUS_FILE, status);
 
+let summary = null;
 try {
-  analyze();
+  summary = analyze();
 } catch (e) {
   console.error(`[analyze] LỖI ${e.stack ?? e.message}`);
   process.exitCode = 1;
+}
+
+// Lượt chạy thử (giới hạn nguồn hay quốc gia) thì không gửi tin.
+if (!only && !countriesOverride) {
+  try {
+    const changed = await notify({ summary, status, date, dashboardUrl: config.dashboardUrl });
+    if (changed) writeJson(STATUS_FILE, status);
+  } catch (e) {
+    console.error(`[notify] LỖI ${e.message}`);
+  }
 }
 
 // Chỉ báo thất bại khi mọi nguồn đều hỏng; dữ liệu đã ghi vẫn được giữ.

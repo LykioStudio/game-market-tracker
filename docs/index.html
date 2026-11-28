@@ -10,15 +10,18 @@
     --bg: #f6f7f9; --card: #ffffff; --text: #16181d; --muted: #6b7280; --line: #e5e7eb;
     --accent: #2563eb; --accent-text: #ffffff; --up: #15803d; --down: #b91c1c;
     --new-bg: #fef3c7; --new-text: #92400e; --hover: #f3f4f6;
+    --s-free: #2a78d6; --s-paid: #eb6834; --s-grossing: #1baf7a;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #0f1115; --card: #181b21; --text: #e8eaed; --muted: #9aa1ad; --line: #2a2e37;
       --accent: #5b8def; --accent-text: #0f1115; --up: #4ade80; --down: #f87171;
       --new-bg: #453a12; --new-text: #fcd34d; --hover: #1f232b;
+      --s-free: #3987e5; --s-paid: #d95926; --s-grossing: #199e70;
     }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
     font: 15px/1.45 system-ui, "Segoe UI", Roboto, sans-serif;
@@ -26,6 +29,7 @@
   .wrap { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
   header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 16px; }
   h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
   .meta { color: var(--muted); font-size: 13px; }
   .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
@@ -40,6 +44,8 @@
   }
   input[type="search"] { flex: 1 1 160px; min-width: 140px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .pad { padding: 16px; }
+  .card + .card { margin-top: 14px; }
   table { width: 100%; border-collapse: collapse; }
   th {
     text-align: left; font-size: 12px; font-weight: 600; color: var(--muted);
@@ -49,6 +55,7 @@
   tr:last-child td { border-bottom: 0; }
   tbody tr:hover { background: var(--hover); }
   .rank { width: 48px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+  .gcell { width: 100%; max-width: 0; }
   .game { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .game img { width: 44px; height: 44px; border-radius: 10px; flex: none; background: var(--line); }
   .game a { color: var(--text); text-decoration: none; font-weight: 600; }
@@ -56,18 +63,43 @@
   .name, .dev { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dev { color: var(--muted); font-size: 13px; }
   .info { min-width: 0; }
-  .genre { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .genre, .note { color: var(--muted); font-size: 13px; white-space: nowrap; }
   .delta { width: 84px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--muted); }
-  .badge { background: var(--new-bg); color: var(--new-text); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+  .badge { background: var(--new-bg); color: var(--new-text); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
   .empty { padding: 32px; text-align: center; color: var(--muted); }
   .status { margin-top: 14px; font-size: 13px; color: var(--muted); }
   .status b.err { color: var(--down); }
   .count { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+
+  .back { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .hero { display: flex; gap: 16px; align-items: center; }
+  .hero img { width: 72px; height: 72px; border-radius: 16px; background: var(--line); flex: none; }
+  .hero h2 { font-size: 20px; margin: 0; }
+  .facts { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .facts a { color: var(--accent); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; margin-bottom: 6px; }
+  .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .plot { position: relative; }
+  .plot svg { display: block; width: 100%; height: auto; }
+  .plot text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+  .plot .lbl { fill: var(--text); font-size: 12px; font-weight: 600; }
+  .tip {
+    position: absolute; top: 4px; pointer-events: none; background: var(--card); color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.18); white-space: nowrap;
+  }
+  .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  tr.sel td { background: var(--hover); }
+  tr.pick { cursor: pointer; }
   @media (max-width: 640px) {
     .genre, th.genre { display: none; }
     .delta { width: 62px; }
     td, th { padding-left: 8px; padding-right: 8px; }
+    .note, .num { white-space: normal; font-size: 12px; }
+    .game img { width: 36px; height: 36px; }
   }
 </style>
 </head>
@@ -78,32 +110,29 @@
     <span class="meta" id="updated">Đang tải dữ liệu…</span>
   </header>
 
-  <div class="controls">
-    <div class="seg" id="stores" role="group" aria-label="Cửa hàng"></div>
-    <div class="seg" id="charts" role="group" aria-label="Bảng xếp hạng"></div>
-  </div>
-  <div class="controls">
-    <select id="country" aria-label="Quốc gia"></select>
-    <select id="genre" aria-label="Thể loại"></select>
-    <input type="search" id="q" placeholder="Tìm tên game hoặc nhà phát hành" aria-label="Tìm kiếm">
-    <span class="count" id="count"></span>
+  <div id="list">
+    <div class="controls">
+      <div class="seg" id="stores" role="group" aria-label="Cửa hàng"></div>
+      <div class="seg" id="views" role="group" aria-label="Chế độ xem"></div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="charts" role="group" aria-label="Bảng xếp hạng"></div>
+      <select id="country" aria-label="Quốc gia"></select>
+      <select id="genre" aria-label="Thể loại"></select>
+      <input type="search" id="q" placeholder="Tìm tên game hoặc nhà phát hành" aria-label="Tìm kiếm">
+      <span class="count" id="count"></span>
+    </div>
+    <p class="hint" id="hint" hidden></p>
+    <div class="card">
+      <table>
+        <thead id="head"></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden></div>
+    </div>
   </div>
 
-  <div class="card">
-    <table>
-      <thead>
-        <tr>
-          <th class="rank">#</th>
-          <th>Game</th>
-          <th class="genre">Thể loại</th>
-          <th class="delta" title="Thay đổi thứ hạng so với hôm qua">Hôm qua</th>
-          <th class="delta" title="Thay đổi thứ hạng so với 7 ngày trước">7 ngày</th>
-        </tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
-    <div class="empty" id="empty" hidden></div>
-  </div>
+  <div id="detail" hidden></div>
 
   <div class="status" id="status"></div>
 </div>
@@ -114,21 +143,31 @@ const COUNTRY = {
   fr: 'Pháp', br: 'Brazil', in: 'Ấn Độ', id: 'Indonesia', th: 'Thái Lan', vn: 'Việt Nam',
 };
 const CHART = { free: 'Miễn phí', paid: 'Trả phí', grossing: 'Doanh thu' };
+const VIEW = { ranks: 'Xếp hạng', fresh: 'Game mới', rising: 'Đang nổi' };
 const STATUS = { ok: 'chạy tốt', partial: 'lỗi một phần', error: 'lỗi' };
+const KEYS = ['store', 'view', 'chart', 'country', 'genre', 'app'];
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = (u) => (/^https:\/\//.test(u) ? u : '');
+const countryName = (c) => COUNTRY[c] ?? c.toUpperCase();
+const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
+const dmy = (iso) => (iso ? `${dm(iso)}/${iso.slice(0, 4)}` : '');
 
 const cache = {};
+const dayCache = {};
 let index = null;
 let data = null;
-const state = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+let state = {};
+let drawToken = 0;
 
-function saveState() {
+const readHash = () => Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+
+function hashFor(over) {
   const p = new URLSearchParams();
-  for (const k of ['store', 'chart', 'country', 'genre']) if (state[k]) p.set(k, state[k]);
-  history.replaceState(null, '', '#' + p);
+  const s = { ...state, ...over };
+  for (const k of KEYS) if (s[k]) p.set(k, s[k]);
+  return '#' + p;
 }
 
 function fmtTime(iso) {
@@ -153,22 +192,45 @@ function deltaCell(v) {
   return '<td class="delta flat">–</td>';
 }
 
+function gameCell(id) {
+  const a = data.apps[id];
+  const icon = safeUrl(a.i);
+  return (
+    '<td class="gcell"><div class="game">' +
+    (icon ? `<img src="${esc(icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<img alt="">') +
+    `<div class="info"><div class="name"><a href="${esc(hashFor({ app: id }))}">${esc(a.n)}</a></div>` +
+    `<div class="dev">${esc(a.d)}</div></div></div></td>`
+  );
+}
+
+// Hạng hiện tại của một game ở một nước: { free: 3, grossing: 40 }
+function ranksIn(country, id) {
+  const out = {};
+  for (const chart of data.charts) {
+    const i = (data.ranks[country]?.[chart] ?? []).findIndex((x) => x[0] === id);
+    if (i !== -1) out[chart] = i + 1;
+  }
+  return out;
+}
+
 async function loadStore(id) {
   cache[id] ??= await fetch(`data/${id}.json`, { cache: 'no-cache' }).then((r) => r.json());
   return cache[id];
 }
 
-async function pickStore(id) {
-  state.store = id;
-  data = await loadStore(id);
+async function route() {
+  state = readHash();
+  if (!index.stores.some((s) => s.id === state.store)) state.store = index.stores[0].id;
+  data = await loadStore(state.store);
+  if (!VIEW[state.view]) state.view = 'ranks';
   if (!data.charts.includes(state.chart)) state.chart = data.charts[0];
   if (!data.countries.includes(state.country)) state.country = data.countries[0];
+  if (state.app && !data.apps[state.app]) delete state.app;
 
   $('country').innerHTML = data.countries
-    .map((c) => `<option value="${esc(c)}">${esc(COUNTRY[c] ?? c.toUpperCase())}</option>`)
+    .map((c) => `<option value="${esc(c)}">${esc(countryName(c))}</option>`)
     .join('');
   $('country').value = state.country;
-
   const genres = [...new Set(Object.values(data.apps).map((a) => a.g).filter(Boolean))].sort();
   if (!genres.includes(state.genre)) state.genre = '';
   $('genre').innerHTML =
@@ -178,37 +240,237 @@ async function pickStore(id) {
   render();
 }
 
-function render() {
-  saveState();
-  segment($('stores'), index.stores.map((s) => [s.id, s.name]), state.store, pickStore);
-  segment($('charts'), data.charts.map((c) => [c, CHART[c] ?? c]), state.chart, (c) => { state.chart = c; render(); });
+function set(over) {
+  Object.assign(state, over);
+  history.replaceState(null, '', hashFor({}));
+  render();
+}
 
-  const list = data.ranks[state.country]?.[state.chart] ?? [];
-  const q = $('q').value.trim().toLowerCase();
-  const html = [];
-  let shown = 0;
-  list.forEach(([id, d1, d7], i) => {
-    const a = data.apps[id] ?? { n: id, d: '', g: '', i: '', u: '' };
-    if (state.genre && a.g !== state.genre) return;
-    if (q && !a.n.toLowerCase().includes(q) && !a.d.toLowerCase().includes(q)) return;
-    shown++;
-    const icon = safeUrl(a.i);
-    const url = safeUrl(a.u);
-    html.push(
-      `<tr><td class="rank">${i + 1}</td><td><div class="game">` +
-        (icon ? `<img src="${esc(icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<img alt="">') +
-        `<div class="info"><div class="name">` +
-        (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(a.n)}</a>` : esc(a.n)) +
-        `</div><div class="dev">${esc(a.d)}</div></div></div></td>` +
-        `<td class="genre">${esc(a.g)}</td>${deltaCell(d1)}${deltaCell(d7)}</tr>`
-    );
+function render() {
+  history.replaceState(null, '', hashFor({}));
+  $('list').hidden = !!state.app;
+  $('detail').hidden = !state.app;
+  if (state.app) renderDetail();
+  else renderList();
+}
+
+function renderList() {
+  segment($('stores'), index.stores.map((s) => [s.id, s.name]), state.store, (id) => {
+    location.hash = hashFor({ store: id, app: '' });
   });
+  segment($('views'), Object.entries(VIEW), state.view, (v) => set({ view: v }));
+  segment($('charts'), data.charts.map((c) => [c, CHART[c] ?? c]), state.chart, (c) => set({ chart: c }));
+  $('charts').hidden = state.view !== 'ranks';
+
+  const q = $('q').value.trim().toLowerCase();
+  const keep = (id) => {
+    const a = data.apps[id];
+    if (state.genre && a.g !== state.genre) return false;
+    return !q || a.n.toLowerCase().includes(q) || a.d.toLowerCase().includes(q);
+  };
+  const where = countryName(state.country);
+  let head = '';
+  let hint = '';
+  let total = 0;
+  const html = [];
+
+  if (state.view === 'ranks') {
+    head = '<th class="rank">#</th><th>Game</th><th class="genre">Thể loại</th>' +
+      '<th class="delta" title="Thay đổi thứ hạng so với hôm qua">Hôm qua</th>' +
+      '<th class="delta" title="Thay đổi thứ hạng so với 7 ngày trước">7 ngày</th>';
+    const list = data.ranks[state.country]?.[state.chart] ?? [];
+    total = list.length;
+    list.forEach(([id, d1, d7], i) => {
+      if (!keep(id)) return;
+      html.push(`<tr><td class="rank">${i + 1}</td>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td>${deltaCell(d1)}${deltaCell(d7)}</tr>`);
+    });
+  } else if (state.view === 'fresh') {
+    hint = `Game phát hành trong 30 ngày, hoặc lần đầu xuất hiện trên bảng xếp hạng trong 7 ngày, đang có mặt ở ${where}.`;
+    head = `<th>Game</th><th class="genre">Thể loại</th><th>Vì sao là mới</th><th class="num">Hạng tại ${esc(where)}</th>`;
+    for (const [id, why, date] of data.fresh) {
+      const r = ranksIn(state.country, id);
+      if (!Object.keys(r).length) continue;
+      total++;
+      if (!keep(id)) continue;
+      const pos = Object.entries(r).map(([c, n]) => `${esc(CHART[c] ?? c)} #${n}`).join(' · ');
+      const reason = why === 'released' ? `Phát hành ${dmy(date)}` : `Lần đầu thấy ${dmy(date)}`;
+      html.push(`<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note">${reason}</td><td class="num">${pos}</td></tr>`);
+    }
+  } else {
+    hint = data.risingBase
+      ? `Game tăng từ 20 bậc so với ngày ${dmy(data.risingBase)}, hoặc lần đầu vào top 50, tại ${where}.`
+      : 'Cần ít nhất 2 ngày dữ liệu để tính game đang nổi.';
+    head = '<th>Game</th><th class="genre">Thể loại</th><th>Bảng</th><th class="rank">Hạng</th><th class="delta">Thay đổi</th>';
+    const list = data.rising[state.country] ?? [];
+    total = list.length;
+    for (const [id, chart, rank, gain, firstTop] of list) {
+      if (!keep(id)) continue;
+      const change =
+        (gain !== null ? `<span class="up">▲ ${gain}</span>` : '') +
+        (firstTop ? ` <span class="badge">VÀO TOP 50</span>` : '');
+      html.push(`<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note">${esc(CHART[chart] ?? chart)}</td><td class="rank">${rank}</td><td class="delta">${change}</td></tr>`);
+    }
+  }
+
+  $('head').innerHTML = `<tr>${head}</tr>`;
   $('rows').innerHTML = html.join('');
-  $('count').textContent = list.length ? `${shown}/${list.length} game` : '';
-  $('empty').hidden = shown > 0;
-  $('empty').textContent = list.length
+  $('hint').textContent = hint;
+  $('hint').hidden = !hint;
+  $('count').textContent = total ? `${html.length}/${total} game` : '';
+  $('empty').hidden = html.length > 0;
+  $('empty').textContent = total
     ? 'Không có game nào khớp bộ lọc.'
-    : 'Chưa có dữ liệu cho bảng này.';
+    : state.view === 'ranks'
+      ? 'Chưa có dữ liệu cho bảng này.'
+      : 'Chưa có game nào đạt điều kiện. Danh sách này cần vài ngày dữ liệu để có ý nghĩa.';
+}
+
+function renderDetail() {
+  const id = state.app;
+  const a = data.apps[id];
+  const icon = safeUrl(a.i);
+  const url = safeUrl(a.u);
+  const store = index.stores.find((s) => s.id === state.store);
+  const facts = [
+    a.g && `Thể loại: ${esc(a.g)}`,
+    a.r && `Phát hành: ${dmy(a.r)}`,
+    a.in && `Lượt tải: ${esc(a.in)}`,
+    a.s && `Điểm: ${a.s}`,
+    a.f && `Thấy lần đầu: ${dmy(a.f)}`,
+    url && `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Mở trên ${esc(store.name)} ↗</a>`,
+  ].filter(Boolean);
+
+  const rows = data.countries
+    .map((c) => {
+      const r = ranksIn(c, id);
+      const cells = data.charts.map((ch) => `<td class="num">${r[ch] ? '#' + r[ch] : '<span class="flat">–</span>'}</td>`).join('');
+      return `<tr class="pick${c === state.country ? ' sel' : ''}" data-country="${esc(c)}"><td>${esc(countryName(c))}</td>${cells}</tr>`;
+    })
+    .join('');
+
+  $('detail').innerHTML =
+    `<div class="controls"><a class="back" href="${esc(hashFor({ app: '' }))}">← Quay lại danh sách</a></div>` +
+    '<div class="card pad"><div class="hero">' +
+    (icon ? `<img src="${esc(icon)}" alt="" referrerpolicy="no-referrer">` : '<img alt="">') +
+    `<div class="info"><h2>${esc(a.n)}</h2><div class="dev">${esc(a.d)}</div><div class="facts">${facts.map((f) => `<span>${f}</span>`).join('')}</div></div></div></div>` +
+    `<div class="card pad"><h2>Thứ hạng theo thời gian tại ${esc(countryName(state.country))}</h2>` +
+    '<div class="legend" id="legend"></div><div class="plot" id="plot"><div class="empty">Đang tải lịch sử…</div></div></div>' +
+    '<div class="card"><table><thead><tr><th>Quốc gia (bấm để xem biểu đồ)</th>' +
+    data.charts.map((c) => `<th class="num">${esc(CHART[c] ?? c)}</th>`).join('') +
+    `</tr></thead><tbody id="places">${rows}</tbody></table></div>`;
+
+  $('places').onclick = (e) => {
+    const tr = e.target.closest('tr[data-country]');
+    if (tr) set({ country: tr.dataset.country });
+  };
+  drawHistory(id, store);
+}
+
+async function drawHistory(id, store) {
+  const token = ++drawToken;
+  const dates = store.dates;
+  const country = state.country;
+  const days = await Promise.all(
+    dates.map((d) => {
+      const key = `${store.id}/${d}_${country}`;
+      dayCache[key] ??= fetch(`data/days/${key}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      return dayCache[key];
+    })
+  );
+  if (token !== drawToken || !$('plot')) return;
+
+  // series[chart] = hạng theo từng ngày, null nếu hôm đó không có trong bảng
+  const series = {};
+  let worst = 0;
+  for (const chart of data.charts) {
+    series[chart] = days.map((day) => {
+      const i = day?.[chart]?.indexOf(id) ?? -1;
+      if (i === -1) return null;
+      worst = Math.max(worst, i + 1);
+      return i + 1;
+    });
+  }
+  const charts = data.charts.filter((c) => series[c].some((v) => v !== null));
+  if (!charts.length) {
+    $('plot').innerHTML = '<div class="empty">Game này chưa từng có mặt trên bảng xếp hạng ở nước này.</div>';
+    return;
+  }
+
+  $('legend').innerHTML = charts
+    .map((c) => `<span><i style="background:var(--s-${esc(c)})"></i>${esc(CHART[c] ?? c)}</span>`)
+    .join('');
+
+  const W = 720, H = 300, L = 38, R = 118, T = 12, B = 26;
+  const maxRank = Math.max(10, Math.ceil(worst / 50) * 50);
+  const n = dates.length;
+  const x = (i) => (n === 1 ? L + (W - L - R) / 2 : L + (i * (W - L - R)) / (n - 1));
+  const y = (rank) => T + ((rank - 1) * (H - T - B)) / (maxRank - 1);
+
+  let svg = '';
+  const ticks = [1, ...[0.2, 0.4, 0.6, 0.8, 1].map((f) => Math.round(maxRank * f))];
+  for (const t of ticks) {
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/>` +
+      `<text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">#${t}</text>`;
+  }
+  const xTicks = n <= 2 ? dates.map((_, i) => i) : [0, Math.floor((n - 1) / 2), n - 1];
+  for (const i of xTicks) svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${dm(dates[i])}</text>`;
+
+  const labels = [];
+  for (const chart of charts) {
+    const color = `var(--s-${chart})`;
+    const v = series[chart];
+    let d = '';
+    v.forEach((rank, i) => {
+      if (rank === null) return;
+      d += (i > 0 && v[i - 1] !== null ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(rank).toFixed(1);
+    });
+    svg += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    // Điểm đứng riêng lẻ (không nối được với ngày bên cạnh) phải có chấm, nếu không sẽ vô hình.
+    v.forEach((rank, i) => {
+      if (rank === null) return;
+      const alone = (i === 0 || v[i - 1] === null) && (i === n - 1 || v[i + 1] === null);
+      if (alone || i === n - 1) svg += `<circle cx="${x(i)}" cy="${y(rank)}" r="4" fill="${color}" stroke="var(--card)" stroke-width="2"/>`;
+    });
+    const last = v.findLastIndex((r) => r !== null);
+    labels.push({ chart, y: y(v[last]), text: `${CHART[chart] ?? chart} #${v[last]}`, ended: last !== n - 1 });
+  }
+  // Nhãn cuối đường: đẩy ra cho khỏi chồng lên nhau.
+  labels.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + 15);
+  for (const l of labels) {
+    svg += `<text class="lbl" x="${W - R + 10}" y="${l.y + 4}">${esc(l.text)}${l.ended ? ' (đã rời bảng)' : ''}</text>`;
+  }
+  svg += `<line id="cross" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>`;
+
+  $('plot').innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ thứ hạng theo thời gian">${svg}</svg>` +
+    '<div class="tip" id="tip" hidden></div>' +
+    (n < 2 ? '<p class="hint" style="margin:8px 0 0">Mới có 1 ngày dữ liệu. Đường biểu đồ sẽ hiện dần qua từng ngày.</p>' : '');
+
+  const el = $('plot').querySelector('svg');
+  const tip = $('tip');
+  const cross = el.querySelector('#cross');
+  el.onmousemove = (e) => {
+    const box = el.getBoundingClientRect();
+    const px = ((e.clientX - box.left) / box.width) * W;
+    const i = n === 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round(((px - L) / (W - L - R)) * (n - 1))));
+    cross.setAttribute('x1', x(i));
+    cross.setAttribute('x2', x(i));
+    cross.setAttribute('visibility', 'visible');
+    tip.innerHTML =
+      `<b>${dmy(dates[i])}</b>` +
+      charts
+        .map((c) => `<div><i style="background:var(--s-${c})"></i>${esc(CHART[c] ?? c)}: ${series[c][i] === null ? 'ngoài bảng' : '#' + series[c][i]}</div>`)
+        .join('');
+    tip.hidden = false;
+    const left = (x(i) / W) * box.width;
+    tip.style.left = left > box.width / 2 ? '' : left + 12 + 'px';
+    tip.style.right = left > box.width / 2 ? box.width - left + 12 + 'px' : '';
+  };
+  el.onmouseleave = () => {
+    tip.hidden = true;
+    cross.setAttribute('visibility', 'hidden');
+  };
 }
 
 async function main() {
@@ -218,10 +480,9 @@ async function main() {
       return r.json();
     });
   } catch (e) {
-    $('updated').textContent = 'Chưa có dữ liệu. Crawler cần chạy ít nhất một lần.';
-    return;
+    index = null;
   }
-  if (!index.stores.length) {
+  if (!index?.stores.length) {
     $('updated').textContent = 'Chưa có dữ liệu. Crawler cần chạy ít nhất một lần.';
     return;
   }
@@ -238,15 +499,11 @@ async function main() {
       .join(' · ') +
     '. Mũi tên so sánh chỉ hiện khi đã có dữ liệu của ngày tương ứng.';
 
-  $('country').onchange = (e) => { state.country = e.target.value; render(); };
-  $('genre').onchange = (e) => { state.genre = e.target.value; render(); };
-  $('q').oninput = render;
-  window.onhashchange = () => {
-    Object.assign(state, Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
-    pickStore(index.stores.some((s) => s.id === state.store) ? state.store : index.stores[0].id);
-  };
-  const first = index.stores.some((s) => s.id === state.store) ? state.store : index.stores[0].id;
-  await pickStore(first);
+  $('country').onchange = (e) => set({ country: e.target.value });
+  $('genre').onchange = (e) => set({ genre: e.target.value });
+  $('q').oninput = renderList;
+  window.onhashchange = () => { route(); window.scrollTo(0, 0); };
+  await route();
 }
 
 main();

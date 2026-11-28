@@ -6,14 +6,20 @@
       "name": "Google Play",
       "date": "2026-11-28",
       "days": 1,
-      "rows": 6091
+      "rows": 6091,
+      "dates": [
+        "2026-11-28"
+      ]
     },
     {
       "id": "ios",
       "name": "App Store",
       "date": "2026-11-28",
       "days": 1,
-      "rows": 3886
+      "rows": 3886,
+      "dates": [
+        "2026-11-28"
+      ]
     }
   ],
   "status": {

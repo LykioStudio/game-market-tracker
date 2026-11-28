@@ -21,7 +21,7 @@ Ràng buộc cứng:
 
 ## 2. Kiến trúc
 
-    Store -> Crawler (GitHub Actions, cron 6 giờ/lần) -> data/ (CSV trong repo)
+    Store -> Crawler (GitHub Actions, cron 2 lần/ngày) -> data/ (CSV trong repo)
           -> analyze (tính sẵn JSON) -> docs/ (GitHub Pages) + Telegram
 
 - Ngôn ngữ: Node.js (bản LTS). Không dùng Python vì thư viện Python
@@ -155,6 +155,7 @@ Lưu ý: dashboard là công khai với bất kỳ ai có link.
 - Không có số doanh thu thật; chỉ có thứ hạng và điểm ước tính.
 - Google Play chỉ cho mốc lượt tải (1M+, 10M+).
 - Chỉ thấy khoảng 100 đến 200 game đầu mỗi bảng.
-- Cập nhật 6 giờ/lần; là công cụ xem xu hướng theo ngày.
+- Cập nhật 2 lần/ngày (07:17 và 19:17 giờ Việt Nam, chốt 2026-11-28); là
+  công cụ xem xu hướng theo ngày.
 - Scraping có thể trái điều khoản của store: tần suất thấp, dùng cá nhân,
   không bán lại dữ liệu.

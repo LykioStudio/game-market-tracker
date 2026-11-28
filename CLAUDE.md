@@ -23,8 +23,20 @@ cứ việc gì: kiến trúc, cấu trúc dữ liệu và lộ trình nằm ở
 Cập nhật 2026-11-28. Giai đoạn 1 đã có code và chạy được trên máy (Google
 Play + iOS, snapshot, dashboard bảng xếp hạng, workflow cron) và đã đưa lên
 repo public `LykioStudio/game-market-tracker`, Pages bật từ thư mục `docs/`.
-Máy chưa cài `gh`; push bằng git thường. Việc tiếp theo: theo dõi Actions
-chạy 3 ngày liên tiếp không lỗi, rồi sang giai đoạn 2.
+Máy chưa cài `gh`; push bằng git thường. Actions chạy 2 lần mỗi ngày (07:17
+và 19:17 giờ Việt Nam); lượt chạy tay đầu tiên trên GitHub lấy được cả hai
+nguồn, không bị chặn.
+
+Giai đoạn 2 đã có code: tab Game mới, tab Đang nổi, trang chi tiết game có
+biểu đồ hạng, và `notify.js` gửi Telegram. Telegram chưa hoạt động vì chủ dự
+án chưa tạo bot; cần hai secret `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID`.
+Game mới và Đang nổi mới chỉ thử trên dữ liệu giả nhiều ngày (đặt biến
+`GMT_ROOT` trỏ tới một bản sao thư mục dự án); cần xem lại trên dữ liệu thật
+sau khoảng 7 ngày tích lũy.
+
+Trước khi commit: `git pull --rebase` trước, vì Actions tự commit vào `data/`
+và `docs/data/`. Nếu vướng xung đột ở `docs/data/` thì bỏ bản local rồi chạy
+lại `node analyze.js`.
 
 Commit trong repo này dùng email ẩn danh của GitHub (đặt trong git config
 của riêng thư mục này), không dùng email cá nhân.

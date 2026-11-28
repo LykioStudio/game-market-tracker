@@ -2,7 +2,7 @@ name: Crawl
 
 on:
   schedule:
-    - cron: '17 */6 * * *' # 6 giờ một lần (giờ UTC)
+    - cron: '17 0,12 * * *' # 2 lần mỗi ngày: 07:17 và 19:17 giờ Việt Nam (cron tính theo UTC)
   workflow_dispatch: # cho phép bấm "Run workflow" bằng tay
 
 permissions:
@@ -31,6 +31,9 @@ jobs:
 
       - name: Chạy crawler
         working-directory: crawler
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: node run.js
 
       - name: Lưu dữ liệu vào repo

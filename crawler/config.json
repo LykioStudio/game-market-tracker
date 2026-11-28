@@ -1,5 +1,6 @@
 {
   "delayMs": 1500,
+  "dashboardUrl": "https://market.lykiostudio.com",
   "sources": {
     "gplay": {
       "enabled": true,

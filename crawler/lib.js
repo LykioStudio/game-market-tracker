@@ -3,7 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// GMT_ROOT cho phép chạy thử trên một bản sao dữ liệu mà không đụng vào dữ liệu thật.
+export const ROOT = process.env.GMT_ROOT
+  ? path.resolve(process.env.GMT_ROOT)
+  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DATA = path.join(ROOT, 'data');
 export const SNAPSHOTS = path.join(DATA, 'snapshots');
 export const DOCS_DATA = path.join(ROOT, 'docs', 'data');
