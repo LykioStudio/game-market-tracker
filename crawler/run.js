@@ -11,7 +11,8 @@ import * as ios from './sources/ios.js';
 import * as taptap from './sources/taptap.js';
 import * as huawei from './sources/huawei.js';
 import { analyze } from './analyze.js';
-import { notify } from './notify.js';
+import { notify, notifyWeekly } from './notify.js';
+import { writeReport, reportExists } from './report.js';
 
 const SOURCES = [gplay, ios, taptap, huawei];
 const APPS_FILE = path.join(DATA, 'apps.json');
@@ -131,6 +132,16 @@ if (!only && !countriesOverride) {
     if (changed) writeJson(STATUS_FILE, status);
   } catch (e) {
     console.error(`[notify] LỖI ${e.message}`);
+  }
+
+  // Báo cáo tuần: lượt chạy đầu tiên của ngày thứ Hai (giờ UTC, tức sáng thứ Hai giờ Việt Nam).
+  if (summary && new Date().getUTCDay() === 1 && !reportExists(date)) {
+    try {
+      const report = writeReport();
+      await notifyWeekly(report, config.dashboardUrl);
+    } catch (e) {
+      console.error(`[report] LỖI ${e.message}`);
+    }
   }
 }
 

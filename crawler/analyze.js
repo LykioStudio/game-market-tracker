@@ -7,6 +7,7 @@ import {
   ROOT, DATA, DOCS_DATA, addDays, readJson, writeJson, readSnapshot, snapshotDates,
 } from './lib.js';
 import { buildMatches } from './match.js';
+import { softLaunch, genreTrends, revenueTable } from './insights.js';
 
 const HISTORY_DAYS = 90; // số ngày lịch sử đưa lên dashboard cho trang chi tiết
 const NEW_SEEN_DAYS = 7; // "game mới": lần đầu thấy trong 7 ngày
@@ -43,6 +44,7 @@ export function analyze() {
   const stores = [];
   const summary = [];
   const outputs = [];
+  const history = {}; // store -> { current: dòng hôm nay, base: dòng ở mốc so sánh }
 
   fs.rmSync(DOCS_DATA, { recursive: true, force: true });
 
@@ -141,7 +143,13 @@ export function analyze() {
     // Giữ thứ tự quốc gia và bảng như trong config.
     const countries = cfg.countries.filter((c) => ranks[c]);
     const charts = cfg.charts.filter((c) => countries.some((cc) => ranks[cc][c]));
-    outputs.push({ store, date, countries, charts, ranks, apps: usedApps, fresh, rising, risingBase: baseDate });
+    const weekAgo = snaps.get(addDays(date, -7)) ?? (baseDate ? snaps.get(baseDate) : null);
+    const soft = softLaunch({ date, firstDate, rows, snaps, usedApps, countryCount: cfg.countries.length });
+    const genres = genreTrends({ store, rows, baseRows: weekAgo, apps });
+    history[store] = { current: rows, base: weekAgo };
+    outputs.push({
+      store, date, countries, charts, ranks, apps: usedApps, fresh, rising, risingBase: baseDate, soft, genres,
+    });
     const name = cfg.name ?? store;
     stores.push({ id: store, name, date, days: allDates.length, rows: rows.length, dates });
 
@@ -191,6 +199,20 @@ export function analyze() {
     writeJson(path.join(DOCS_DATA, `${o.store}.json`), o, false);
   }
   console.log(`[analyze] đối chiếu chéo: ${linked} game có mặt ở từ 2 nơi trở lên`);
+
+  // Điểm doanh thu ước tính, gộp Android và iOS của cùng một game.
+  const pick = (which) => Object.fromEntries(Object.entries(history).map(([s, h]) => [s, h[which]]));
+  const hasBase = Object.values(history).some((h) => h.base);
+  const revenue = revenueTable({
+    current: pick('current'),
+    base: hasBase ? pick('base') : null,
+    weights: config.revenueWeights ?? {},
+    groupOf,
+    apps,
+    onChart,
+  });
+  writeJson(path.join(DOCS_DATA, 'revenue.json'), { date: outputs[0]?.date ?? null, list: revenue }, false);
+  console.log(`[analyze] điểm doanh thu: ${revenue.length} game`);
 
   writeJson(path.join(DOCS_DATA, 'index.json'), {
     updated: status.updated ?? new Date().toISOString(),

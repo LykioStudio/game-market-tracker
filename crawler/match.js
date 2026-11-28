@@ -63,5 +63,8 @@ export function buildMatches(apps) {
     if (!groups.has(root)) groups.set(root, []);
     groups.get(root).push(key);
   }
-  return (key) => (parent.has(key) ? groups.get(find(key)) : [key]);
+  // Luôn trả về cùng một mảng cho cùng một nhóm, để dùng được làm khóa của Map.
+  const single = new Map();
+  return (key) =>
+    parent.has(key) ? groups.get(find(key)) : single.get(key) ?? single.set(key, [key]).get(key);
 }

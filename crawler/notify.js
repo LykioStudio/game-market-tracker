@@ -65,6 +65,15 @@ export function buildSummary(summary, status, dashboardUrl) {
   return lines.join('\n');
 }
 
+export async function notifyWeekly(report, dashboardUrl) {
+  const cred = credentials();
+  if (!cred) return;
+  const lines = [`<b>Báo cáo tuần</b> · ${report.date}`, '', ...report.highlights.map((h) => `• ${esc(h)}`)];
+  if (dashboardUrl) lines.push('', `${dashboardUrl}/reports/${report.file}`);
+  await send(cred, lines.join('\n'));
+  console.log('[notify] đã gửi báo cáo tuần');
+}
+
 // Trả về true nếu status đã thay đổi và cần ghi lại.
 export async function notify({ summary, status, date, dashboardUrl, force = false }) {
   const cred = credentials();

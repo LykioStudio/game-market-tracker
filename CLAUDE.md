@@ -50,6 +50,18 @@ package name và mã App Store, rồi tên + nhà phát hành (chỉ Google Play
 iOS). Trường hợp máy không nhận ra thì thêm tay vào `data/matches.json`, dạng
 `{"groups": [["gplay:com.x", "ios:123", "huawei:C1"]]}`.
 
+Giai đoạn 5 đã có code (`insights.js`, `report.js`): tab "Tổng hợp" là điểm
+doanh thu ước tính gộp Android + iOS (trọng số nước ở `revenueWeights` trong
+`config.json`, là ước lượng thô của Claude về quy mô thị trường, chủ dự án
+chưa duyệt); cột "Hạng miễn phí" ở bảng Doanh thu; view Soft launch và Thể
+loại cho từng store; báo cáo tuần là file HTML trong `docs/reports/`, tự tạo
+ở lượt chạy đầu tiên của thứ Hai và gửi link qua Telegram. Tạo tay bằng
+`node report.js`. Chưa làm trong danh sách nâng cao của `PLAN.md`: theo dõi
+nhà phát hành, độ bền top 50, dấu vết cập nhật, watchlist.
+
+`crawl.yml` có một dòng cron chạy thêm lúc 13:17 ngày 28/11/2026 theo yêu cầu
+của chủ dự án; xóa dòng đó ở lần sửa kế tiếp sau ngày này.
+
 Trước khi commit: `git pull --rebase` trước, vì Actions tự commit vào `data/`
 và `docs/data/`. Nếu vướng xung đột ở `docs/data/` thì bỏ bản local rồi chạy
 lại `node analyze.js`.

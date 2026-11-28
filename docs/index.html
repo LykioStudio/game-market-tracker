@@ -32,7 +32,7 @@
   h2 { font-size: 16px; margin: 0 0 10px; }
   .meta { color: var(--muted); font-size: 13px; }
   .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
-  .seg { display: inline-flex; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; background: var(--card); }
+  .seg { display: inline-flex; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; scrollbar-width: none; background: var(--card); }
   .seg button {
     white-space: nowrap;
     border: 0; background: none; color: var(--text); padding: 7px 14px; font: inherit; cursor: pointer;
@@ -69,6 +69,9 @@
   .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--muted); }
   .badge { background: var(--new-bg); color: var(--new-text); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+  .bar { height: 4px; border-radius: 2px; background: var(--line); margin-top: 4px; min-width: 60px; }
+  .bar.wide { height: 10px; border-radius: 4px; background: none; margin: 0; }
+  .bar i { display: block; height: 100%; border-radius: inherit; background: var(--s1); }
   .empty { padding: 32px; text-align: center; color: var(--muted); }
   .status { margin-top: 14px; font-size: 13px; color: var(--muted); }
   .status b.err { color: var(--down); }
@@ -150,7 +153,8 @@ const CHART = {
 };
 // Màu theo vị trí của bảng trong store, cố định với từng bảng.
 const col = (chart) => `var(--s${data.charts.indexOf(chart) + 1})`;
-const VIEW = { ranks: 'Xếp hạng', fresh: 'Game mới', rising: 'Đang nổi' };
+const VIEW = { ranks: 'Xếp hạng', fresh: 'Game mới', rising: 'Đang nổi', soft: 'Soft launch', genres: 'Thể loại' };
+const ALL = 'all'; // tab tổng hợp nhiều store
 const STATUS = { ok: 'chạy tốt', partial: 'lỗi một phần', error: 'lỗi' };
 const KEYS = ['store', 'view', 'chart', 'country', 'genre', 'app'];
 
@@ -167,6 +171,10 @@ let index = null;
 let data = null;
 let state = {};
 let drawToken = 0;
+let reports = [];
+const reportsPromise = fetch('reports/index.json', { cache: 'no-cache' })
+  .then((r) => (r.ok ? r.json() : []))
+  .catch(() => []);
 
 const readHash = () => Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
 
@@ -227,6 +235,15 @@ async function loadStore(id) {
 
 async function route() {
   state = readHash();
+  if (state.store === ALL) {
+    data = await loadStore('revenue');
+    reports = await reportsPromise;
+    history.replaceState(null, '', '#store=' + ALL);
+    $('list').hidden = false;
+    $('detail').hidden = true;
+    renderAll();
+    return;
+  }
   if (!index.stores.some((s) => s.id === state.store)) state.store = index.stores[0].id;
   data = await loadStore(state.store);
   if (!VIEW[state.view]) state.view = 'ranks';
@@ -261,16 +278,58 @@ function render() {
   else renderList();
 }
 
-function renderList() {
-  segment($('stores'), index.stores.map((s) => [s.id, s.name]), state.store, (id) => {
-    location.hash = hashFor({ store: id, app: '' });
+function storeTabs() {
+  segment($('stores'), [...index.stores.map((s) => [s.id, s.name]), [ALL, 'Tổng hợp']], state.store, (id) => {
+    location.hash = id === ALL ? '#store=' + ALL : hashFor({ store: id, app: '' });
   });
+}
+
+// Tab tổng hợp: điểm doanh thu ước tính, gộp Android và iOS.
+function renderAll() {
+  storeTabs();
+  for (const id of ['views', 'charts', 'country', 'genre']) $(id).hidden = true;
+  const q = $('q').value.trim().toLowerCase();
+  const html = [];
+  data.list.forEach((g, i) => {
+    if (q && !g.n.toLowerCase().includes(q) && !g.d.toLowerCase().includes(q)) return;
+    const icon = safeUrl(g.i);
+    const link = g.m[0] ? '#' + new URLSearchParams({ store: g.m[0][0], app: g.m[0][1] }) : '';
+    const change = g.p === null ? null : g.p === 0 ? 'new' : g.p - (i + 1);
+    html.push(
+      `<tr><td class="rank">${i + 1}</td><td class="gcell"><div class="game">` +
+        (icon ? `<img src="${esc(icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<img alt="">') +
+        `<div class="info"><div class="name">${link ? `<a href="${esc(link)}">${esc(g.n)}</a>` : esc(g.n)}</div>` +
+        `<div class="dev">${esc(g.d)}</div></div></div></td><td class="genre">${esc(g.g)}</td>` +
+        `<td class="num"><b>${g.s.toFixed(1)}</b><div class="bar"><i style="width:${Math.max(2, g.s)}%"></i></div></td>` +
+        `<td class="num note">${g.a.toFixed(1)}</td><td class="num note">${g.o.toFixed(1)}</td>${deltaCell(change)}</tr>`
+    );
+  });
+  $('head').innerHTML =
+    '<tr><th class="rank">#</th><th>Game</th><th class="genre">Thể loại</th><th class="num">Điểm</th>' +
+    '<th class="num">Android</th><th class="num">iOS</th><th class="delta">7 ngày</th></tr>';
+  $('rows').innerHTML = html.join('');
+  const latest = reports[0];
+  $('hint').innerHTML =
+    'Điểm doanh thu ước tính: cộng thứ hạng trên bảng Doanh thu của Google Play và App Store ở mọi nước, ' +
+    'nước có thị trường lớn tính nặng hơn. Game đứng đầu là 100 điểm. Đây là điểm so sánh tương đối, không phải số tiền.' +
+    (latest ? ` <a class="back" href="reports/${esc(latest.file)}">Báo cáo tuần mới nhất (${dmy(latest.date)})</a>` : '');
+  $('hint').hidden = false;
+  $('count').textContent = `${html.length}/${data.list.length} game`;
+  $('empty').hidden = html.length > 0;
+  $('empty').textContent = 'Không có game nào khớp bộ lọc.';
+}
+
+function renderList() {
+  storeTabs();
+  for (const id of ['views', 'country', 'genre']) $(id).hidden = false;
   segment($('views'), Object.entries(VIEW), state.view, (v) => set({ view: v }));
   // Chỉ hiện những bảng mà nước đang chọn có dữ liệu.
   const avail = data.charts.filter((c) => data.ranks[state.country]?.[c]);
   if (avail.length && !avail.includes(state.chart)) state.chart = avail[0];
   segment($('charts'), avail.map((c) => [c, CHART[c] ?? c]), state.chart, (c) => set({ chart: c }));
-  $('charts').hidden = state.view !== 'ranks';
+  $('charts').hidden = state.view !== 'ranks' && state.view !== 'genres';
+  $('country').hidden = state.view === 'soft';
+  $('genre').hidden = state.view === 'genres';
 
   const q = $('q').value.trim().toLowerCase();
   const keep = (id) => {
@@ -285,15 +344,45 @@ function renderList() {
   const html = [];
 
   if (state.view === 'ranks') {
+    // Ở bảng Doanh thu, hiện thêm hạng Miễn phí: doanh thu cao mà lượt tải thấp là game kiếm tiền hiệu quả.
+    const withFree = state.chart === 'grossing' && data.ranks[state.country]?.free;
+    const freeRank = withFree ? new Map(data.ranks[state.country].free.map((x, i) => [x[0], i + 1])) : null;
     head = '<th class="rank">#</th><th>Game</th><th class="genre">Thể loại</th>' +
+      (withFree ? '<th class="num" title="Hạng của game này trên bảng Miễn phí ở cùng nước">Hạng miễn phí</th>' : '') +
       '<th class="delta" title="Thay đổi thứ hạng so với hôm qua">Hôm qua</th>' +
       '<th class="delta" title="Thay đổi thứ hạng so với 7 ngày trước">7 ngày</th>';
     const list = data.ranks[state.country]?.[state.chart] ?? [];
     total = list.length;
     list.forEach(([id, d1, d7], i) => {
       if (!keep(id)) return;
-      html.push(`<tr><td class="rank">${i + 1}</td>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td>${deltaCell(d1)}${deltaCell(d7)}</tr>`);
+      const free = withFree ? `<td class="num note">${freeRank.has(id) ? '#' + freeRank.get(id) : 'ngoài bảng'}</td>` : '';
+      html.push(`<tr><td class="rank">${i + 1}</td>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td>${free}${deltaCell(d1)}${deltaCell(d7)}</tr>`);
     });
+  } else if (state.view === 'soft') {
+    hint = 'Ứng viên soft launch: game miễn phí mới ra (60 ngày) hoặc mới xuất hiện (30 ngày) mà chỉ có mặt ở tối đa 3 nước. Danh sách này không lọc theo quốc gia.';
+    head = '<th>Game</th><th class="genre">Thể loại</th><th>Đang có ở</th><th class="num">Lúc đầu</th><th class="num">Ngày</th>';
+    total = data.soft.length;
+    for (const [id, countries, when, why, started] of data.soft) {
+      if (!keep(id)) continue;
+      const spread = countries.length > started ? ' <span class="badge">ĐANG LAN</span>' : '';
+      html.push(
+        `<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note" style="white-space:normal">${esc(countries.map(countryName).join(', '))}${spread}</td>` +
+          `<td class="num note">${started} nước</td><td class="num note">${why === 'released' ? 'Phát hành' : 'Thấy'} ${dm(when)}</td></tr>`
+      );
+    }
+  } else if (state.view === 'genres') {
+    const list = data.genres[state.country]?.[state.chart] ?? [];
+    const max = Math.max(1, ...list.map((x) => x[1]));
+    hint = `Số game mỗi thể loại trong top 100 bảng ${CHART[state.chart] ?? state.chart} tại ${where}, và thay đổi so với khoảng 7 ngày trước.`;
+    head = '<th>Thể loại</th><th class="num">Số game</th><th style="width:45%"></th><th class="delta">Thay đổi</th>';
+    total = list.length;
+    for (const [genre, n, before] of list) {
+      if (q && !genre.toLowerCase().includes(q)) continue;
+      const diff = before === null ? null : n - before;
+      html.push(
+        `<tr><td>${esc(genre)}</td><td class="num"><b>${n}</b></td><td><div class="bar wide"><i style="width:${(n / max) * 100}%"></i></div></td>${deltaCell(diff)}</tr>`
+      );
+    }
   } else if (state.view === 'fresh') {
     hint = `Game phát hành trong 30 ngày, hoặc lần đầu xuất hiện trên bảng xếp hạng trong 7 ngày, đang có mặt ở ${where}.`;
     head = `<th>Game</th><th class="genre">Thể loại</th><th>Vì sao là mới</th><th class="num">Hạng tại ${esc(where)}</th>`;
@@ -543,7 +632,7 @@ async function main() {
 
   $('country').onchange = (e) => set({ country: e.target.value });
   $('genre').onchange = (e) => set({ genre: e.target.value });
-  $('q').oninput = renderList;
+  $('q').oninput = () => (state.store === ALL ? renderAll() : renderList());
   window.onhashchange = () => { route(); window.scrollTo(0, 0); };
   await route();
 }
