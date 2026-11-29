@@ -229,7 +229,7 @@ if (!only && !countriesOverride) {
   }
 
   // Báo cáo tuần: lượt chạy đầu tiên của ngày thứ Hai (giờ UTC, tức sáng thứ Hai giờ Việt Nam).
-  if (summary && new Date().getUTCDay() === 1 && !reportExists(date)) {
+  if (summary && new Date(date + 'T00:00:00Z').getUTCDay() === 1 && !reportExists(date)) {
     try {
       const report = writeReport(date);
       await notifyWeekly(report, config.dashboardUrl);

@@ -23,8 +23,8 @@ cứ việc gì: kiến trúc, cấu trúc dữ liệu và lộ trình nằm ở
 Cập nhật 2026-11-28. Giai đoạn 1 đã có code và chạy được trên máy (Google
 Play + iOS, snapshot, dashboard bảng xếp hạng, workflow cron) và đã đưa lên
 repo public `LykioStudio/game-market-tracker`, Pages bật từ thư mục `docs/`.
-Máy chưa cài `gh`; push bằng git thường. Actions chạy 2 lần mỗi ngày (07:17
-và 19:17 giờ Việt Nam); lượt chạy tay đầu tiên trên GitHub lấy được cả hai
+Máy chưa cài `gh`; push bằng git thường. Actions chạy 2 lần mỗi ngày (xem
+đoạn về lịch tự động bên dưới); lượt chạy tay đầu tiên trên GitHub lấy được cả hai
 nguồn, không bị chặn.
 
 Giai đoạn 2 đã có code: tab Game mới, tab Đang nổi, trang chi tiết game có
@@ -97,7 +97,9 @@ hình ở `newReleases.apkapi` của `gplay` trong `config.json`, trạng thái 
 token còn lại ở `releases.gplay.apkapi` trong `data/status.json`). Cần
 `APKAPI_KEY` (GitHub Secret và file `.env`); gói miễn phí 1.000 token mỗi
 tháng nên giữ `callsPerDay` ở 15 (mỗi ngày tốn 30 token). Key đã có trong
-`.env` trên máy (2026-11-29); chưa thêm vào GitHub Secrets. Đã gọi thật trên
+`.env` trên máy và trong GitHub Secrets (2026-11-29). Lượt bấm tay 16:29 ngày
+29/11 trên Actions chạy được cả ba nguồn, không lỗi: 351 game Google Play qua
+APK API, 45 game đặt trước, 383 game iOS vừa phát hành. Đã gọi thật trên
 bản sao dữ liệu: với `windowDays` 10 và `minInstalls` 1000, 15 thể loại trả
 351 game mới, thể loại đông nhất (Puzzle) 82 game nên chưa chạm trần 100
 dòng mỗi lần gọi. Hạ `minInstalls` xuống 100 thì Puzzle có 557 game trong 14
@@ -113,12 +115,13 @@ thức hoặc trang không chặn.
 trỏ tới đó rồi chạy `node analyze.js`. Không commit kết quả chạy Huawei trên
 máy local vào ngày mà Actions chưa chạy.
 
-Tính đến 20:07 ngày 28/11/2026 (giờ Việt Nam), lịch tự động của `crawl.yml`
-chưa chạy lần nào: hai mốc 13:17 và 19:17 đều bị bỏ, cả hai lượt Crawl đã có
-là bấm tay. Cấu hình không sai (workflow `active`, nhánh mặc định `main`).
-Nếu mốc 07:17 ngày 29/11 cũng không chạy thì cần cách gọi khác thay cho cron
-của GitHub. Lượt bấm tay lúc 14:17 cho thấy trên Actions: TapTap chạy được,
-Telegram gửi được, Huawei trả "bảng rỗng".
+Lịch tự động của `crawl.yml` có chạy nhưng GitHub chạy trễ 3 đến 9 tiếng (ba lượt
+tự động đầu tiên bắt đầu lúc 22:34 ngày 28/11, 03:02 và 14:27 ngày 29/11 giờ Việt
+Nam). Từ 2026-11-29 cron đặt sớm để bù: `17 7,19 * * *` (UTC), tức 02:17 và
+14:17 giờ Việt Nam, mong dữ liệu có vào buổi sáng và buổi tối. Ngày của dữ liệu
+(`today()` trong `lib.js`) tính theo giờ Việt Nam (UTC+7), không còn theo UTC.
+Trên Actions: TapTap chạy được, Telegram gửi được, Huawei lúc trả "bảng rỗng"
+lúc trả đủ 200 game.
 
 Trước khi commit: `git pull --rebase` trước, vì Actions tự commit vào `data/`
 và `docs/data/`. Nếu vướng xung đột ở `docs/data/` thì bỏ bản local rồi chạy

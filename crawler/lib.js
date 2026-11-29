@@ -13,8 +13,10 @@ export const DOCS_DATA = path.join(ROOT, 'docs', 'data');
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Ngày theo UTC, dạng YYYY-MM-DD.
-export const today = () => new Date().toISOString().slice(0, 10);
+// Ngày theo giờ Việt Nam (UTC+7), dạng YYYY-MM-DD. Máy của GitHub chạy giờ UTC và lịch cron
+// thường trễ vài tiếng, nên tính ngày theo giờ Việt Nam để lượt chạy sáng sớm không bị ghi
+// vào ngày hôm trước.
+export const today = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 
 export function addDays(date, n) {
   const d = new Date(date + 'T00:00:00Z');

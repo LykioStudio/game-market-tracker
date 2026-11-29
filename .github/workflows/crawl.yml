@@ -2,7 +2,10 @@ name: Crawl
 
 on:
   schedule:
-    - cron: '17 0,12 * * *' # 2 lần mỗi ngày: 07:17 và 19:17 giờ Việt Nam (cron tính theo UTC)
+    # Cron tính theo UTC và GitHub thường chạy trễ 3 đến 9 tiếng, nên đặt sớm để bù:
+    # 19:17 UTC = 02:17 giờ Việt Nam (mong có dữ liệu buổi sáng),
+    # 07:17 UTC = 14:17 giờ Việt Nam (mong có dữ liệu buổi tối).
+    - cron: '17 7,19 * * *'
   workflow_dispatch: # cho phép bấm "Run workflow" bằng tay
 
 permissions:
