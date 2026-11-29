@@ -1,34 +1,37 @@
 {
-  "updated": "2026-11-28T20:21:38.778Z",
+  "updated": "2026-11-29T07:48:59.842Z",
   "stores": [
     {
       "id": "gplay",
       "name": "Google Play",
-      "date": "2026-11-28",
-      "days": 1,
-      "rows": 6045,
+      "date": "2026-11-29",
+      "days": 2,
+      "rows": 6094,
       "dates": [
-        "2026-11-28"
+        "2026-11-28",
+        "2026-11-29"
       ]
     },
     {
       "id": "ios",
       "name": "App Store",
-      "date": "2026-11-28",
-      "days": 1,
-      "rows": 3886,
+      "date": "2026-11-29",
+      "days": 2,
+      "rows": 3887,
       "dates": [
-        "2026-11-28"
+        "2026-11-28",
+        "2026-11-29"
       ]
     },
     {
       "id": "taptap",
       "name": "TapTap",
-      "date": "2026-11-28",
-      "days": 1,
+      "date": "2026-11-29",
+      "days": 2,
       "rows": 1256,
       "dates": [
-        "2026-11-28"
+        "2026-11-28",
+        "2026-11-29"
       ]
     },
     {
@@ -44,39 +47,39 @@
   ],
   "status": {
     "gplay": {
-      "last_run": "2026-11-28T20:02:37.626Z",
-      "rows": 6045,
+      "last_run": "2026-11-29T07:27:52.439Z",
+      "rows": 6094,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T20:02:37.626Z",
-      "genre_rows": 6450
+      "last_success": "2026-11-29T07:27:52.439Z",
+      "genre_rows": 6483
     },
     "ios": {
-      "last_run": "2026-11-28T20:12:31.775Z",
-      "rows": 3886,
+      "last_run": "2026-11-29T07:37:51.927Z",
+      "rows": 3887,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T20:12:31.775Z",
+      "last_success": "2026-11-29T07:37:51.927Z",
       "genre_rows": 6336
     },
     "taptap": {
-      "last_run": "2026-11-28T20:17:20.551Z",
+      "last_run": "2026-11-29T07:42:08.520Z",
       "rows": 1256,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-28T20:17:20.551Z"
+      "last_success": "2026-11-29T07:42:08.520Z"
     },
     "huawei": {
-      "last_run": "2026-11-28T20:21:25.988Z",
+      "last_run": "2026-11-29T07:46:23.526Z",
       "rows": 0,
       "errors": [
         "ww/top: bảng rỗng"
       ],
       "status": "error",
-      "fail_streak": 4,
+      "fail_streak": 5,
       "last_success": "2026-11-28T04:16:17.797Z"
     }
   }
