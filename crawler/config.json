@@ -22,6 +22,11 @@
       "lang": "en",
       "detailsPerRun": 500,
       "detailsDelayMs": 600,
+      "newReleases": {
+        "enabled": true,
+        "detailsPerRun": 60,
+        "apkapi": { "enabled": true, "callsPerDay": 15, "windowDays": 10, "minInstalls": 1000 }
+      },
       "genreCharts": { "enabled": true, "countries": ["us", "jp", "kr", "vn"], "charts": ["free"], "limit": 100 }
     },
     "ios": {
@@ -31,6 +36,7 @@
       "charts": ["free", "paid", "grossing"],
       "limit": 100,
       "detailsPerRun": 1000,
+      "newReleases": { "enabled": true },
       "genreCharts": { "enabled": true, "countries": ["us", "jp", "kr", "vn"], "charts": ["free"], "limit": 100 }
     },
     "taptap": {

@@ -16,6 +16,9 @@ const NEW_SEEN_DAYS = 7; // "game mới": lần đầu thấy trong 7 ngày
 const NEW_RELEASE_DAYS = 30; // hoặc phát hành trong 30 ngày
 const RISING_GAIN = 20; // "đang nổi": tăng từ 20 bậc trong 7 ngày
 const RISING_TOP = 50; // hoặc lần đầu vào top 50
+// Game được tìm thấy ngoài bảng xếp hạng: dò nhà phát hành (dev), feed app mới của store (new),
+// game đặt trước / chưa tới ngày phát hành (prereg).
+const OFF_CHART = new Set(['dev', 'new', 'prereg']);
 const DEV_SEEN_DAYS = 14; // game của nhà phát hành đang theo dõi, chưa rõ ngày phát hành: giữ 14 ngày
 
 // rows -> { "country|chart": Map(app_id -> rank) }
@@ -184,7 +187,7 @@ export function analyze() {
     // game do bước dò nhà phát hành tìm ra thì luôn là mới.
     const baseline = (appId) => {
       const a = apps[`${store}:${appId}`];
-      if (a?.via === 'dev') return '';
+      if (OFF_CHART.has(a?.via)) return '';
       if (a?.via === 'genre') {
         const start = genreStart.get(a.country) ?? genreAll[0] ?? '';
         return genreCut && start === genreDates[0] ? '' : start;
@@ -230,7 +233,8 @@ export function analyze() {
     }
     for (const list of Object.values(early)) list.sort((a, b) => b[2].localeCompare(a[2]) || a[4] - b[4]);
 
-    // Game của nhà phát hành đang theo dõi, chưa vào bảng nào. devNew = [[id, ngày phát hành, ngày phát hiện]]
+    // Game tìm thấy ngoài bảng xếp hạng và chưa vào bảng nào.
+    // devNew = [[id, ngày phát hành, ngày phát hiện, nguồn: dev | new | prereg]]
     const onAnyChart = new Set([...Object.keys(usedApps), ...(genreSnaps.get(date) ?? []).map((r) => r.app_id)]);
     const prefix = store + ':';
     const devNew = [];
@@ -241,11 +245,14 @@ export function analyze() {
       const appId = key.slice(prefix.length);
       const released = isoDate(a.released) ?? '';
       const seen = a.first_seen ?? '';
-      if (a.via === 'dev' && !onAnyChart.has(appId)) {
-        const recent = released ? released >= releasedFrom : seen >= addDays(date, -DEV_SEEN_DAYS);
-        if (recent && released <= date) {
+      if (OFF_CHART.has(a.via) && !onAnyChart.has(appId)) {
+        // Sắp ra mắt: đặt trước chưa có ngày phát hành, hoặc ngày phát hành còn ở tương lai.
+        const upcoming = a.via === 'prereg' && (!released || released > date);
+        const recent =
+          released && !upcoming ? released >= releasedFrom && released <= date : seen >= addDays(date, -DEV_SEEN_DAYS);
+        if (recent) {
           infoOf(appId);
-          devNew.push([appId, released, seen]);
+          devNew.push([appId, released, seen, upcoming ? 'prereg' : a.via === 'prereg' ? 'new' : a.via]);
         }
       }
       // Ngày ra mắt cho bảng điểm: ngày phát hành nếu biết, không thì ngày thấy lần đầu.
@@ -276,6 +283,12 @@ export function analyze() {
       const p = bestPlace[appId];
       return { name: usedApps[appId].n, url: usedApps[appId].u, country: p.country, chart: p.chart, rank: p.rank };
     };
+    const offChart = (via) =>
+      devNew
+        .filter((x) => x[3] === via)
+        .map(([appId, released]) => ({
+          name: extraApps[appId].n, url: extraApps[appId].u, developer: extraApps[appId].d, released,
+        }));
     summary.push({
       id: store,
       name,
@@ -284,7 +297,12 @@ export function analyze() {
       freshCount: fresh.length,
       // Game mới chỉ thấy ở bảng thể loại con, và game mới của nhà phát hành đang theo dõi.
       earlyCount: earlyIds.size,
-      devNew: devNew.slice(0, 5).map(([appId]) => ({ name: extraApps[appId].n, url: extraApps[appId].u, developer: extraApps[appId].d })),
+      devNew: offChart('dev').slice(0, 5),
+      // Game vừa phát hành và game sắp ra mắt lấy thẳng từ store (releases.js).
+      storeNewCount: offChart('new').length,
+      storeNew: offChart('new').sort((a, b) => b.released.localeCompare(a.released)).slice(0, 5),
+      upcomingCount: offChart('prereg').length,
+      upcoming: offChart('prereg').slice(0, 5),
       fresh: fresh.slice(0, 5).map(([appId]) => place(appId)),
       // Game trong watchlist (config.json) đang có mặt trên bảng, kèm thay đổi so với hôm qua.
       watch: Object.keys(usedApps)
@@ -305,7 +323,7 @@ export function analyze() {
     });
     console.log(
       `[analyze] ${store}: ngày ${date}, ${rows.length} dòng, ${Object.keys(usedApps).length} game, ` +
-        `${fresh.length} game mới (+${earlyIds.size} ở bảng thể loại, +${devNew.length} từ nhà phát hành), ` +
+        `${fresh.length} game mới (+${earlyIds.size} ở bảng thể loại, +${devNew.length} ngoài bảng: nhà phát hành, vừa phát hành, sắp ra mắt), ` +
         `${score.length} game trong bảng điểm, ${summary.at(-1).risingCount} lượt đang nổi`
     );
   }

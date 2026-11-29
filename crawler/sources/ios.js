@@ -90,6 +90,51 @@ export function fetchGenreCharts(cfg, log) {
   return fetchFeeds(jobs, cfg, g.limit, log);
 }
 
+// Feed "app mới phát hành" của Apple: app vừa lên store trong vài ngày gần đây, chưa cần có
+// lượt tải nào. Feed bỏ qua tham số thể loại và trả lẫn mọi loại app (mỗi feed khoảng 100 app,
+// trong đó chừng 15 game), nên phải tự lọc game và gom từ nhiều nước, nhiều feed.
+const NEW_FEEDS = ['newapplications', 'newfreeapplications', 'newpaidapplications'];
+
+export async function fetchNewReleases(cfg, log) {
+  const apps = {};
+  const errors = [];
+  for (const country of cfg.newReleases.countries ?? cfg.countries) {
+    let games = 0;
+    for (const feed of NEW_FEEDS) {
+      try {
+        const url = `https://itunes.apple.com/${country}/rss/${feed}/limit=200/genre=6014/json`;
+        const json = await retry(() => getJson(url));
+        let entries = json.feed?.entry ?? [];
+        if (!Array.isArray(entries)) entries = [entries];
+        for (const e of entries) {
+          const appId = e.id?.attributes?.['im:id'];
+          if (!appId || e.category?.attributes?.['im:id'] !== '6014') continue;
+          games++;
+          const price = Number(e['im:price']?.attributes?.amount ?? 0);
+          apps[appId] ??= {
+            name: e['im:name']?.label ?? '',
+            developer: e['im:artist']?.label ?? '',
+            dev_id: e['im:artist']?.attributes?.href?.match(/\/id(\d+)/)?.[1] ?? null,
+            icon: e['im:image']?.at(-1)?.label ?? '',
+            url: `https://apps.apple.com/${country}/app/id${appId}`,
+            bundle_id: e.id?.attributes?.['im:bundleId'] ?? null,
+            released: e['im:releaseDate']?.label?.slice(0, 10) ?? null,
+            price,
+            currency: price ? e['im:price']?.attributes?.currency ?? null : null,
+            country,
+          };
+        }
+      } catch (e) {
+        errors.push(`${country}/${feed}: ${e.message}`);
+        log(`${country}/${feed}: LỖI ${e.message}`);
+      }
+      await sleep(cfg.delayMs);
+    }
+    log(`${country}: ${games} lượt game trong feed app mới`);
+  }
+  return { apps, errors };
+}
+
 // Lookup API nhận nhiều id một lần, nên lấy thể loại theo lô 100 app.
 export async function fetchDetails(pending, cfg, log) {
   const out = {};

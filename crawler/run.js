@@ -1,6 +1,6 @@
 // Điều phối một lượt chạy: gọi từng nguồn, lưu snapshot, cập nhật apps.json,
 // ghi status.json rồi tính lại dữ liệu cho dashboard.
-// Dùng: node run.js [--only gplay,ios,publishers] [--countries us,vn] [--no-details]
+// Dùng: node run.js [--only gplay,ios,publishers,releases] [--countries us,vn] [--no-details]
 import path from 'node:path';
 import {
   ROOT, DATA, today, addDays, readJson, writeJson, writeJsonLines,
@@ -14,6 +14,7 @@ import { analyze } from './analyze.js';
 import { notify, notifyWeekly } from './notify.js';
 import { writeReport, reportExists } from './report.js';
 import { checkPublishers } from './publishers.js';
+import { checkNewReleases } from './releases.js';
 
 const SOURCES = [gplay, ios, taptap, huawei];
 const APPS_FILE = path.join(DATA, 'apps.json');
@@ -193,6 +194,16 @@ if (only ? only.includes('publishers') : !countriesOverride) {
     if (found) status.publisher_check = { last_run: new Date().toISOString(), ...found };
   } catch (e) {
     console.error(`[publishers] LỖI ${e.stack ?? e.message}`);
+  }
+}
+
+// Game vừa phát hành / sắp ra mắt lấy thẳng từ store. Chạy riêng bằng --only releases.
+if (!only || only.includes('releases')) {
+  try {
+    const found = await checkNewReleases({ config, apps, status, date, sources: SOURCES, only, countries: countriesOverride });
+    if (found) status.release_check = { last_run: new Date().toISOString(), ...found, errors: found.errors.slice(0, 10) };
+  } catch (e) {
+    console.error(`[releases] LỖI ${e.stack ?? e.message}`);
   }
 }
 

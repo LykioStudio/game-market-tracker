@@ -70,6 +70,7 @@ id, th, vn. iOS thêm cn. Danh sách nằm trong `crawler/config.json`.
     │  ├─ analyze.js
     │  ├─ newgames.js          bảng điểm game mới
     │  ├─ publishers.js        dò game mới của nhà phát hành
+    │  ├─ releases.js          game vừa phát hành / sắp ra mắt lấy thẳng từ store
     │  └─ notify.js
     ├─ data/
     │  ├─ snapshots/YYYY/MM/YYYY-MM-DD_{store}.csv
@@ -129,6 +130,21 @@ Bắt game mới sớm hơn (thêm 2026-11-28, đã có code):
    vào `apps.json` với `via: "dev"`, hiện ở tab Game mới dù chưa vào bảng nào.
 3. Bảng điểm game mới: game ra mắt trong 45 ngày, kèm hạng cao nhất, hạng
    hiện tại, số nước, hạng doanh thu, hạng ở ngày thứ 7, 14, 30.
+4. Game vừa phát hành lấy thẳng từ store (thêm 2026-11-29, `releases.js`):
+   App Store có feed "app mới phát hành" (`newapplications`,
+   `newfreeapplications`, `newpaidapplications`), mỗi nước lọc ra khoảng 50
+   đến 80 game vừa lên store, ghi với `via: "new"`. Google Play không có danh
+   sách tương tự; chỉ lấy được trang game đang mở đặt trước (mỗi nước 20
+   game), ghi với `via: "prereg"`. Cả hai hiện ở tab Game mới với nhãn "VỪA
+   PHÁT HÀNH" và "SẮP RA MẮT". Game Google Play đã phát hành thật lấy qua
+   APK API (apkapi.com, `sources/apkapi.js`): API chính thức, gói miễn phí
+   1.000 token mỗi tháng, mỗi lần gọi `/new` tốn 2 token và trả 100 app, nên
+   mỗi ngày gọi 15 thể loại game (xoay vòng 17 thể loại), lấy game phát hành
+   trong 10 ngày có từ 1.000 lượt tải. Cần secret `APKAPI_KEY`; chưa có thì tự
+   bỏ qua. Đã xem và không dùng: AppBrain, APKPure (trang chống bot); AppAgg
+   (RSS cũng sau trang chống bot, robots.txt cấm `/rss/`); AppsXray
+   (robots.txt cấm mọi máy tự động, xuất CSV là gói trả phí); AppBrain API
+   (miễn phí chỉ 500 credit mỗi tháng, gói trả phí từ 499 USD).
 
 ## 6. Lộ trình
 

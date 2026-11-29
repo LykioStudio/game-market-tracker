@@ -82,13 +82,43 @@ cho tới khi có `dev_id` từ trang chi tiết (làm mới mỗi tuần), và 
 phát hành chỉ trả tối đa khoảng 100 app. `detailsPerRun` của Google Play
 tăng lên 500 để kịp lấy chi tiết cho game từ bảng thể loại con.
 
+Game vừa phát hành lấy thẳng từ store đã có code (2026-11-29, `releases.js`,
+hàm `fetchNewReleases` trong `ios.js` và `gplay.js`, bật tắt ở `newReleases`
+của từng nguồn, chạy riêng bằng `node run.js --only releases`). App Store:
+feed app mới phát hành, `via: "new"`. Google Play: chỉ có trang game đang mở
+đặt trước, `via: "prereg"`; Google Play không có danh sách app mới phát hành,
+và AppBrain, APKPure, AppAgg (kể cả RSS), AppsXray chặn máy tự động nên không
+dùng (không tìm cách vượt trang kiểm tra chống bot, xem mục 5 của `PLAN.md`).
+Đã thử gọi store thật trên bản sao dữ liệu: 383 game iOS vừa phát hành, 45
+game Google Play đặt trước; chưa chạy trên Actions.
+
+Game Google Play đã phát hành thật lấy qua APK API (`sources/apkapi.js`, cấu
+hình ở `newReleases.apkapi` của `gplay` trong `config.json`, trạng thái và số
+token còn lại ở `releases.gplay.apkapi` trong `data/status.json`). Cần
+`APKAPI_KEY` (GitHub Secret và file `.env`); gói miễn phí 1.000 token mỗi
+tháng nên giữ `callsPerDay` ở 15 (mỗi ngày tốn 30 token). Key đã có trong
+`.env` trên máy (2026-11-29); chưa thêm vào GitHub Secrets. Đã gọi thật trên
+bản sao dữ liệu: với `windowDays` 10 và `minInstalls` 1000, 15 thể loại trả
+351 game mới, thể loại đông nhất (Puzzle) 82 game nên chưa chạm trần 100
+dòng mỗi lần gọi. Hạ `minInstalls` xuống 100 thì Puzzle có 557 game trong 14
+ngày, vượt trần và làm `apps.json` phình nhanh. API không nhận `category=GAME`
+(trả rỗng), phải gọi từng thể loại con.
+
+Chủ dự án đã hỏi về việc giả làm người dùng thường để lấy dữ liệu từ các
+trang có kiểm tra chống bot; câu trả lời là không làm, chỉ dùng API chính
+thức hoặc trang không chặn.
+
 Để thử trên dữ liệu nhiều ngày mà không đụng dữ liệu thật: sao chép `data/`,
 `crawler/config.json`, `docs/index.html` sang thư mục khác, đặt `GMT_ROOT`
 trỏ tới đó rồi chạy `node analyze.js`. Không commit kết quả chạy Huawei trên
 máy local vào ngày mà Actions chưa chạy.
 
-`crawl.yml` có một dòng cron chạy thêm lúc 13:17 ngày 28/11/2026 theo yêu cầu
-của chủ dự án; xóa dòng đó ở lần sửa kế tiếp sau ngày này.
+Tính đến 20:07 ngày 28/11/2026 (giờ Việt Nam), lịch tự động của `crawl.yml`
+chưa chạy lần nào: hai mốc 13:17 và 19:17 đều bị bỏ, cả hai lượt Crawl đã có
+là bấm tay. Cấu hình không sai (workflow `active`, nhánh mặc định `main`).
+Nếu mốc 07:17 ngày 29/11 cũng không chạy thì cần cách gọi khác thay cho cron
+của GitHub. Lượt bấm tay lúc 14:17 cho thấy trên Actions: TapTap chạy được,
+Telegram gửi được, Huawei trả "bảng rỗng".
 
 Trước khi commit: `git pull --rebase` trước, vì Actions tự commit vào `data/`
 và `docs/data/`. Nếu vướng xung đột ở `docs/data/` thì bỏ bản local rồi chạy
@@ -104,6 +134,7 @@ Lệnh hay dùng (chạy trong thư mục `crawler/`):
 
 - `node run.js`: chạy một lượt đầy đủ. Thêm `--countries us,vn` để thử nhanh,
   `--only gplay` để chạy một nguồn, `--only publishers` để chỉ dò nhà phát
-  hành, `--no-details` để bỏ bước lấy chi tiết.
+  hành, `--only releases` để chỉ dò game vừa phát hành, `--no-details` để bỏ
+  bước lấy chi tiết.
 - `node analyze.js`: chỉ tính lại `docs/data` từ snapshot.
 - `node preview.js`: xem dashboard tại http://localhost:8080.

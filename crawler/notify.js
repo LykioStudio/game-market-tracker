@@ -64,8 +64,20 @@ export function buildSummary(summary, status, dashboardUrl) {
       lines.push('Nhà phát hành đang theo dõi vừa ra game:');
       for (const x of s.devNew) lines.push(`• ${title(x)} (${esc(x.developer)})`);
     }
+    const day = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : '');
+    if (s.storeNew?.length) {
+      lines.push(`Vừa phát hành trên store (${s.storeNewCount} game, chưa vào bảng):`);
+      for (const x of s.storeNew) lines.push(`• ${title(x)} (${[day(x.released), esc(x.developer)].filter(Boolean).join(', ')})`);
+    }
+    if (s.upcoming?.length) {
+      lines.push(`Sắp ra mắt (${s.upcomingCount} game):`);
+      for (const x of s.upcoming) {
+        const when = x.released ? `dự kiến ${day(x.released)}` : 'đang mở đặt trước';
+        lines.push(`• ${title(x)} (${[when, esc(x.developer)].filter(Boolean).join(', ')})`);
+      }
+    }
     if (s.fresh.length) {
-      lines.push('Game mới:');
+      lines.push('Game mới trên bảng xếp hạng:');
       for (const x of s.fresh) lines.push(`• ${title(x)} (${where(x)})`);
     }
     if (s.watch?.length) {

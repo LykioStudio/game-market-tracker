@@ -1,6 +1,7 @@
 // Nguồn Google Play: bảng xếp hạng game theo quốc gia.
 import gplay from 'google-play-scraper';
 import { sleep, retry } from '../lib.js';
+import { fetchNewGames } from './apkapi.js';
 
 export const id = 'gplay';
 
@@ -101,6 +102,73 @@ export async function fetchDetails(pending, cfg, log) {
     await sleep(cfg.detailsDelayMs);
   }
   return out;
+}
+
+// Google Play không công khai danh sách "app mới phát hành". Thứ gần nhất store tự đưa ra là
+// trang game đang mở đặt trước (sắp ra mắt), mỗi nước khoảng 20 game. Trang chỉ cho mã game,
+// nên game chưa biết (known trả false) phải gọi thêm trang chi tiết.
+const PREREG_URL = 'https://play.google.com/store/apps/collection/promotion_3000000d51_pre_registration_games';
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
+
+export async function fetchNewReleases(cfg, log, { known = () => false, date, state = {} } = {}) {
+  const apps = {};
+  const errors = [];
+
+  // Game đã phát hành thật: lấy qua APK API (nếu bật và đã có key).
+  if (cfg.newReleases.apkapi?.enabled && date) {
+    try {
+      const found = await fetchNewGames(cfg.newReleases.apkapi, log, { date, state: (state.apkapi ??= {}) });
+      Object.assign(apps, found.apps);
+      errors.push(...found.errors);
+    } catch (e) {
+      errors.push(`apkapi: ${e.message}`);
+      log(`APK API: LỖI ${e.message}`);
+    }
+  }
+
+  const where = new Map(); // mã game -> nước thấy đầu tiên
+  for (const country of cfg.newReleases.countries ?? cfg.countries) {
+    try {
+      const html = await retry(async () => {
+        const res = await fetch(`${PREREG_URL}?hl=${cfg.lang}&gl=${country}`, {
+          headers: { 'user-agent': BROWSER_UA },
+          signal: AbortSignal.timeout(30000),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.text();
+      });
+      const ids = new Set([...html.matchAll(/\/store\/apps\/details\?id=([\w.]+)/g)].map((m) => m[1]));
+      if (!ids.size) throw new Error('trang đặt trước rỗng');
+      for (const appId of ids) if (!where.has(appId)) where.set(appId, country);
+      log(`${country}: ${ids.size} game đang mở đặt trước`);
+    } catch (e) {
+      errors.push(`${country}/đặt trước: ${e.message}`);
+      log(`${country}/đặt trước: LỖI ${e.message}`);
+    }
+    await sleep(cfg.delayMs);
+  }
+
+  const todo = [...where].filter(([appId]) => !known(appId) && !apps[appId]).slice(0, cfg.newReleases.detailsPerRun ?? 60);
+  for (const [appId, country] of todo) {
+    try {
+      const a = await gplay.app({ appId, country, lang: cfg.lang });
+      if (a.genreId && !a.genreId.startsWith('GAME')) continue;
+      apps[appId] = {
+        ...appInfo(a, country),
+        genre: a.genre ?? null,
+        released: a.released ?? null,
+        installs: a.installs ?? null,
+        iap: a.offersIAP ?? null,
+        dev_id: a.developerId ? String(a.developerId) : null,
+        // Game đã mở tải thì không còn là "sắp ra mắt".
+        prereg: a.preregister !== false && !a.released,
+      };
+    } catch (e) {
+      log(`chi tiết ${appId}: LỖI ${e.message}`);
+    }
+    await sleep(cfg.detailsDelayMs);
+  }
+  return { apps, errors };
 }
 
 // Gom nhà phát hành theo tên (danh sách bảng xếp hạng chỉ có tên, không có mã).

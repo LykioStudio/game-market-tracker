@@ -523,15 +523,19 @@ function renderList() {
   } else if (state.view === 'fresh') {
     hint = `Game phát hành trong 30 ngày, hoặc lần đầu xuất hiện trên bảng xếp hạng trong 7 ngày, đang có mặt ở ${where}. ` +
       'Nhãn "BẢNG THỂ LOẠI" là game mới chỉ có trên bảng thể loại con, chưa vào bảng chung. ' +
-      'Nhãn "NHÀ PHÁT HÀNH" là game vừa ra của nhà phát hành đang theo dõi, chưa vào bảng nào (không lọc theo quốc gia).';
+      'Ba nhãn sau là game chưa vào bảng nào (không lọc theo quốc gia): "VỪA PHÁT HÀNH" lấy từ danh sách app mới của store, ' +
+      '"SẮP RA MẮT" là game đang mở đặt trước hoặc chưa tới ngày phát hành, "NHÀ PHÁT HÀNH" là game vừa ra của nhà phát hành đang theo dõi.';
     head = `<th>Game</th><th class="genre">Thể loại</th><th>Vì sao là mới</th><th class="num">Hạng tại ${esc(where)}</th>`;
     const reasonOf = (why, date) => (why === 'released' ? `Phát hành ${dmy(date)}` : `Lần đầu thấy ${dmy(date)}`);
-    for (const [id, released, found] of data.devNew ?? []) {
+    const OFF_BADGE = { dev: 'NHÀ PHÁT HÀNH', new: 'VỪA PHÁT HÀNH', prereg: 'SẮP RA MẮT' };
+    for (const [id, released, found, via = 'dev'] of data.devNew ?? []) {
       total++;
       if (!keep(id)) continue;
-      const reason = released ? `Phát hành ${dmy(released)}` : `Phát hiện ${dmy(found)}`;
+      const reason = via === 'prereg'
+        ? (released ? `Dự kiến ${dmy(released)}` : `Đặt trước, phát hiện ${dmy(found)}`)
+        : released ? `Phát hành ${dmy(released)}` : `Phát hiện ${dmy(found)}`;
       html.push(
-        `<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note">${reason} <span class="badge">NHÀ PHÁT HÀNH</span></td>` +
+        `<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note">${reason} <span class="badge">${OFF_BADGE[via] ?? OFF_BADGE.dev}</span></td>` +
           '<td class="num note">Chưa vào bảng</td></tr>'
       );
     }
