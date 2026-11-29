@@ -1,12 +1,12 @@
 {
-  "updated": "2026-11-29T07:48:59.842Z",
+  "updated": "2026-11-29T09:50:57.884Z",
   "stores": [
     {
       "id": "gplay",
       "name": "Google Play",
       "date": "2026-11-29",
       "days": 2,
-      "rows": 6094,
+      "rows": 6111,
       "dates": [
         "2026-11-28",
         "2026-11-29"
@@ -17,7 +17,7 @@
       "name": "App Store",
       "date": "2026-11-29",
       "days": 2,
-      "rows": 3887,
+      "rows": 3886,
       "dates": [
         "2026-11-28",
         "2026-11-29"
@@ -37,50 +37,49 @@
     {
       "id": "huawei",
       "name": "AppGallery",
-      "date": "2026-11-28",
-      "days": 1,
+      "date": "2026-11-29",
+      "days": 2,
       "rows": 200,
       "dates": [
-        "2026-11-28"
+        "2026-11-28",
+        "2026-11-29"
       ]
     }
   ],
   "status": {
     "gplay": {
-      "last_run": "2026-11-29T07:27:52.439Z",
-      "rows": 6094,
+      "last_run": "2026-11-29T09:29:21.787Z",
+      "rows": 6111,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-29T07:27:52.439Z",
-      "genre_rows": 6483
+      "last_success": "2026-11-29T09:29:21.787Z",
+      "genre_rows": 6486
     },
     "ios": {
-      "last_run": "2026-11-29T07:37:51.927Z",
-      "rows": 3887,
+      "last_run": "2026-11-29T09:38:28.860Z",
+      "rows": 3886,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-29T07:37:51.927Z",
+      "last_success": "2026-11-29T09:38:28.860Z",
       "genre_rows": 6336
     },
     "taptap": {
-      "last_run": "2026-11-29T07:42:08.520Z",
+      "last_run": "2026-11-29T09:42:31.627Z",
       "rows": 1256,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-11-29T07:42:08.520Z"
+      "last_success": "2026-11-29T09:42:31.627Z"
     },
     "huawei": {
-      "last_run": "2026-11-29T07:46:23.526Z",
-      "rows": 0,
-      "errors": [
-        "ww/top: bảng rỗng"
-      ],
-      "status": "error",
-      "fail_streak": 5,
-      "last_success": "2026-11-28T04:16:17.797Z"
+      "last_run": "2026-11-29T09:46:41.729Z",
+      "rows": 200,
+      "errors": [],
+      "status": "ok",
+      "fail_streak": 0,
+      "last_success": "2026-11-29T09:46:41.729Z"
     }
   }
 }
