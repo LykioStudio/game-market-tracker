@@ -3,6 +3,7 @@
 // (GitHub Secrets khi chạy trên Actions, file .env ở thư mục gốc khi chạy trên máy).
 import path from 'node:path';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { ROOT } from './lib.js';
 
 const COUNTRY = {
@@ -103,13 +104,45 @@ export function buildSummary(summary, status, dashboardUrl) {
   return lines.join('\n');
 }
 
+// Trên GitHub Actions, trang báo cáo chỉ mở được sau khi dữ liệu đã push và Pages dựng xong.
+// Vì vậy run.js chỉ ghi tin vào file chờ; bước cuối của workflow gọi
+// `node notify.js --weekly-pending` để đợi link mở được rồi mới gửi.
+const PENDING_WEEKLY = path.join(ROOT, '.pending-weekly.json');
+
 export async function notifyWeekly(report, dashboardUrl) {
-  const cred = credentials();
-  if (!cred) return;
-  const lines = [`<b>Báo cáo tuần</b> · ${report.date}`, '', ...report.highlights.map((h) => `• ${esc(h)}`)];
-  if (dashboardUrl) lines.push('', `${dashboardUrl}/reports/${report.file}`);
-  await send(cred, lines.join('\n'));
+  if (!credentials()) return;
+  const message = { date: report.date, file: report.file, highlights: report.highlights, dashboardUrl };
+  if (process.env.GITHUB_ACTIONS) {
+    fs.writeFileSync(PENDING_WEEKLY, JSON.stringify(message));
+    console.log('[notify] báo cáo tuần sẽ gửi sau khi trang đã lên mạng');
+    return;
+  }
+  await sendWeekly(message);
+}
+
+async function sendWeekly({ date, file, highlights, dashboardUrl }) {
+  const lines = [`<b>Báo cáo tuần</b> · ${date}`, '', ...highlights.map((h) => `• ${esc(h)}`)];
+  if (dashboardUrl) lines.push('', `${dashboardUrl}/reports/${file}`);
+  await send(credentials(), lines.join('\n'));
   console.log('[notify] đã gửi báo cáo tuần');
+}
+
+// Đợi tối đa khoảng 10 phút cho tới khi link báo cáo mở được, rồi gửi tin đang chờ.
+export async function sendPendingWeekly({ tries = 30, waitMs = 20000 } = {}) {
+  if (!fs.existsSync(PENDING_WEEKLY)) return;
+  const message = JSON.parse(fs.readFileSync(PENDING_WEEKLY, 'utf8'));
+  fs.rmSync(PENDING_WEEKLY);
+  if (!credentials()) return;
+  if (message.dashboardUrl) {
+    const url = `${message.dashboardUrl}/reports/${message.file}`;
+    let live = false;
+    for (let i = 0; i < tries && !live; i++) {
+      if (i) await new Promise((r) => setTimeout(r, waitMs));
+      live = await fetch(url, { cache: 'no-store' }).then((r) => r.ok, () => false);
+    }
+    if (!live) console.error(`[notify] ${url} chưa mở được sau khi đợi, vẫn gửi tin`);
+  }
+  await sendWeekly(message);
 }
 
 // Trả về true nếu status đã thay đổi và cần ghi lại.
@@ -137,4 +170,9 @@ export async function notify({ summary, status, date, dashboardUrl, force = fals
     console.log('[notify] đã gửi tin tổng hợp');
   }
   return changed;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  && process.argv.includes('--weekly-pending')) {
+  await sendPendingWeekly();
 }

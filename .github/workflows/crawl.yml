@@ -53,3 +53,12 @@ jobs:
             git pull --rebase
             git push
           fi
+
+      # Gửi link báo cáo tuần sau khi đã push, đợi tới khi trang mở được (tránh link 404).
+      - name: Gửi báo cáo tuần qua Telegram
+        if: always()
+        working-directory: crawler
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node notify.js --weekly-pending
