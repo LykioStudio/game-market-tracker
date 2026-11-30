@@ -25,7 +25,7 @@
       "newReleases": {
         "enabled": true,
         "detailsPerRun": 60,
-        "apkapi": { "enabled": true, "callsPerDay": 15, "windowDays": 10, "minInstalls": 1000 }
+        "apkapi": { "enabled": true, "callsPerDay": 15, "windowDays": 3, "minInstalls": 0 }
       },
       "genreCharts": { "enabled": true, "countries": ["us", "jp", "kr", "vn"], "charts": ["free"], "limit": 100 }
     },

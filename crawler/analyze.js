@@ -20,6 +20,7 @@ const RISING_TOP = 50; // hoặc lần đầu vào top 50
 // game đặt trước / chưa tới ngày phát hành (prereg).
 const OFF_CHART = new Set(['dev', 'new', 'prereg']);
 const DEV_SEEN_DAYS = 14; // game của nhà phát hành đang theo dõi, chưa rõ ngày phát hành: giữ 14 ngày
+const STORE_NEW_DAYS = 14; // tab "Vừa lên store": game phát hành trong 14 ngày, chưa vào bảng nào
 
 // rows -> { "country|chart": Map(app_id -> rank) }
 function index(rows) {
@@ -234,10 +235,16 @@ export function analyze() {
     for (const list of Object.values(early)) list.sort((a, b) => b[2].localeCompare(a[2]) || a[4] - b[4]);
 
     // Game tìm thấy ngoài bảng xếp hạng và chưa vào bảng nào.
-    // devNew = [[id, ngày phát hành, ngày phát hiện, nguồn: dev | new | prereg]]
+    // devNew = [[id, ngày phát hành, ngày phát hiện, nguồn: dev | prereg]]
+    // Game vừa lên store (nguồn "new") rất đông nên ghi ra file riêng new/{store}.json,
+    // dashboard chỉ tải khi mở tab "Vừa lên store".
+    // storeNew = [[id, tên, nhà phát hành, thể loại, icon, ngày phát hành, ngày phát hiện, số, nhãn, link]]
+    // "số" là lượt tải (Google Play) hoặc số đánh giá (App Store), null nếu store không cho biết.
     const onAnyChart = new Set([...Object.keys(usedApps), ...(genreSnaps.get(date) ?? []).map((r) => r.app_id)]);
     const prefix = store + ':';
     const devNew = [];
+    const storeNew = [];
+    const storeNewFrom = addDays(date, -STORE_NEW_DAYS);
     const launches = new Map();
     const scoreFrom = addDays(date, -SCORE_DAYS);
     for (const [key, a] of Object.entries(apps)) {
@@ -250,9 +257,20 @@ export function analyze() {
         const upcoming = a.via === 'prereg' && (!released || released > date);
         const recent =
           released && !upcoming ? released >= releasedFrom && released <= date : seen >= addDays(date, -DEV_SEEN_DAYS);
-        if (recent) {
+        const kind = upcoming ? 'prereg' : a.via === 'prereg' ? 'new' : a.via;
+        if (kind === 'new') {
+          const when = released || seen;
+          if (when >= storeNewFrom && when <= date) {
+            const installs = a.installs === undefined || a.installs === null ? '' : String(a.installs);
+            const digits = installs.replace(/\D/g, '');
+            const traction = digits ? Number(digits) : typeof a.ratings === 'number' ? a.ratings : null;
+            // Link Google Play suy ra được từ mã game nên không ghi, cho file nhẹ.
+            const url = store === 'gplay' ? '' : a.url ?? '';
+            storeNew.push([appId, a.name ?? appId, a.developer ?? '', a.genre ?? '', a.icon ?? '', released, seen, traction, installs, url]);
+          }
+        } else if (recent) {
           infoOf(appId);
-          devNew.push([appId, released, seen, upcoming ? 'prereg' : a.via === 'prereg' ? 'new' : a.via]);
+          devNew.push([appId, released, seen, kind]);
         }
       }
       // Ngày ra mắt cho bảng điểm: ngày phát hành nếu biết, không thì ngày thấy lần đầu.
@@ -260,6 +278,15 @@ export function analyze() {
       else if (!released && seen > baseline(appId) && seen >= scoreFrom) launches.set(appId, ['seen', seen]);
     }
     devNew.sort((a, b) => b[2].localeCompare(a[2]) || b[1].localeCompare(a[1]));
+    storeNew.sort((a, b) => (b[5] || b[6]).localeCompare(a[5] || a[6]) || b[6].localeCompare(a[6]));
+    if (storeNew.length) {
+      writeJson(path.join(OUT, 'new', `${store}.json`), {
+        date,
+        days: STORE_NEW_DAYS,
+        metric: storeNew.some((x) => x[8]) ? 'installs' : 'ratings',
+        list: storeNew,
+      }, false);
+    }
 
     // Bảng điểm chỉ có nghĩa với store có bảng Miễn phí theo nước.
     const score = cfg.charts.includes('free') ? scorecard({ date, snaps, genreSnaps, launches }) : [];
@@ -274,6 +301,7 @@ export function analyze() {
     history[store] = { current: rows, base: weekAgo };
     outputs.push({
       store, date, countries, charts, ranks, apps: usedApps, extra: extraApps, fresh, early, devNew, score,
+      storeNewCount: storeNew.length,
       rising, risingBase: baseDate, soft, genres,
     });
     const name = cfg.name ?? store;
@@ -289,6 +317,16 @@ export function analyze() {
         .map(([appId, released]) => ({
           name: extraApps[appId].n, url: extraApps[appId].u, developer: extraApps[appId].d, released,
         }));
+    // Tin Telegram: số game vừa lên store phát hiện hôm nay, và 5 game có nhiều lượt tải
+    // (hoặc đánh giá) nhất trong danh sách, để không phải đọc cả nghìn game chưa ai tải.
+    const storeNewTop = storeNew
+      .filter((x) => x[7] > 0)
+      .sort((a, b) => b[7] - a[7] || (b[5] || b[6]).localeCompare(a[5] || a[6]))
+      .slice(0, 5)
+      .map(([appId, n, d, , , released, , , label, url]) => ({
+        name: n, developer: d, released, installs: label,
+        url: url || apps[`${store}:${appId}`]?.url || '',
+      }));
     summary.push({
       id: store,
       name,
@@ -299,8 +337,9 @@ export function analyze() {
       earlyCount: earlyIds.size,
       devNew: offChart('dev').slice(0, 5),
       // Game vừa phát hành và game sắp ra mắt lấy thẳng từ store (releases.js).
-      storeNewCount: offChart('new').length,
-      storeNew: offChart('new').sort((a, b) => b.released.localeCompare(a.released)).slice(0, 5),
+      storeNewCount: storeNew.length,
+      storeNewToday: storeNew.filter((x) => x[6] === date).length,
+      storeNew: storeNewTop,
       upcomingCount: offChart('prereg').length,
       upcoming: offChart('prereg').slice(0, 5),
       fresh: fresh.slice(0, 5).map(([appId]) => place(appId)),
@@ -323,7 +362,7 @@ export function analyze() {
     });
     console.log(
       `[analyze] ${store}: ngày ${date}, ${rows.length} dòng, ${Object.keys(usedApps).length} game, ` +
-        `${fresh.length} game mới (+${earlyIds.size} ở bảng thể loại, +${devNew.length} ngoài bảng: nhà phát hành, vừa phát hành, sắp ra mắt), ` +
+        `${fresh.length} game mới (+${earlyIds.size} ở bảng thể loại, +${devNew.length} ngoài bảng: nhà phát hành, sắp ra mắt; ${storeNew.length} game vừa lên store), ` +
         `${score.length} game trong bảng điểm, ${summary.at(-1).risingCount} lượt đang nổi`
     );
   }

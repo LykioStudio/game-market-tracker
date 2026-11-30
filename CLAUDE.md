@@ -110,6 +110,19 @@ Chủ dự án đã hỏi về việc giả làm người dùng thường để 
 trang có kiểm tra chống bot; câu trả lời là không làm, chỉ dùng API chính
 thức hoặc trang không chặn.
 
+Tab "Vừa lên store" đã có code (2026-11-30), làm theo yêu cầu của chủ dự án
+muốn thấy game mới hoàn toàn, kể cả 0 lượt tải. APK API giờ gọi với
+`windowDays` 3 và `minInstalls` 0 (các con số 10 ngày, 1.000 lượt tải và 351
+game ở đoạn trên là của cấu hình cũ). Game `via: "new"` không còn nằm trong
+tab Game mới mà ghi ra `docs/data/new/{store}.json` (14 ngày gần nhất, tải
+khi mở tab). `pruneReleases` trong `releases.js` xoá game `new` quá 30 ngày
+chưa vào bảng nào; `run.js` đánh dấu `charted` cho game `new` đã vào bảng.
+Không lọc thì Google Play có khoảng 1.000 game mới mỗi ngày (Puzzle khoảng
+200), mỗi lần gọi chỉ trả 100 game mới nhất nên thể loại đông không lấy được
+hết. Đã chạy thật trên bản sao dữ liệu và xem trên trình duyệt; chưa chạy
+trên Actions, cần xem `apps.json` và `docs/data/new/gplay.json` phình tới
+đâu sau một hai tuần.
+
 Để thử trên dữ liệu nhiều ngày mà không đụng dữ liệu thật: sao chép `data/`,
 `crawler/config.json`, `docs/index.html` sang thư mục khác, đặt `GMT_ROOT`
 trỏ tới đó rồi chạy `node analyze.js`. Không commit kết quả chạy Huawei trên

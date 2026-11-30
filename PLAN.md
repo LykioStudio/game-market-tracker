@@ -135,16 +135,29 @@ Bắt game mới sớm hơn (thêm 2026-11-28, đã có code):
    `newfreeapplications`, `newpaidapplications`), mỗi nước lọc ra khoảng 50
    đến 80 game vừa lên store, ghi với `via: "new"`. Google Play không có danh
    sách tương tự; chỉ lấy được trang game đang mở đặt trước (mỗi nước 20
-   game), ghi với `via: "prereg"`. Cả hai hiện ở tab Game mới với nhãn "VỪA
-   PHÁT HÀNH" và "SẮP RA MẮT". Game Google Play đã phát hành thật lấy qua
+   game), ghi với `via: "prereg"`. Game `prereg` hiện ở tab Game mới với nhãn
+   "SẮP RA MẮT"; game `new` hiện ở tab riêng "Vừa lên store" (từ 2026-11-30,
+   xem đoạn dưới). Game Google Play đã phát hành thật lấy qua
    APK API (apkapi.com, `sources/apkapi.js`): API chính thức, gói miễn phí
    1.000 token mỗi tháng, mỗi lần gọi `/new` tốn 2 token và trả 100 app, nên
    mỗi ngày gọi 15 thể loại game (xoay vòng 17 thể loại), lấy game phát hành
-   trong 10 ngày có từ 1.000 lượt tải. Cần secret `APKAPI_KEY`; chưa có thì tự
+   trong 3 ngày, không lọc lượt tải (trước 2026-11-30 là 10 ngày và từ 1.000
+   lượt tải, nên không bao giờ thấy game mới hoàn toàn). Cần secret `APKAPI_KEY`; chưa có thì tự
    bỏ qua. Đã xem và không dùng: AppBrain, APKPure (trang chống bot); AppAgg
    (RSS cũng sau trang chống bot, robots.txt cấm `/rss/`); AppsXray
    (robots.txt cấm mọi máy tự động, xuất CSV là gói trả phí); AppBrain API
    (miễn phí chỉ 500 credit mỗi tháng, gói trả phí từ 499 USD).
+
+   Tab "Vừa lên store" (thêm 2026-11-30): game `via: "new"` phát hành trong
+   14 ngày và chưa vào bảng nào, có cột lượt tải (Google Play) hoặc số đánh
+   giá (App Store), lọc theo mức lượt tải, sắp xếp mới nhất hoặc nhiều lượt
+   tải nhất. Dữ liệu nằm ở file riêng `docs/data/new/{store}.json`, dashboard
+   chỉ tải khi mở tab. Google Play có khoảng 1.000 game mới mỗi ngày, nên:
+   thể loại đông (Puzzle khoảng 200 game mỗi ngày) chỉ lấy được 100 game mới
+   nhất mỗi lần gọi; lượt tải chỉ được cập nhật khi API còn trả game đó (3
+   ngày đầu); game `new` quá 30 ngày mà chưa từng vào bảng nào thì
+   `pruneReleases` xoá khỏi `apps.json` (game đã vào bảng được đánh dấu
+   `charted` và giữ lại).
 
 ## 6. Lộ trình
 

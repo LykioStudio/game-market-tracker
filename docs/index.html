@@ -131,6 +131,8 @@
       <div class="seg" id="charts" role="group" aria-label="Bảng xếp hạng"></div>
       <select id="country" aria-label="Quốc gia"></select>
       <select id="genre" aria-label="Thể loại"></select>
+      <select id="traction" aria-label="Lọc theo lượt tải" hidden></select>
+      <select id="order" aria-label="Sắp xếp" hidden></select>
       <input type="search" id="q" placeholder="Tìm tên game hoặc nhà phát hành" aria-label="Tìm kiếm">
       <span class="count" id="count"></span>
     </div>
@@ -162,7 +164,7 @@ const CHART = {
 // Màu theo vị trí của bảng trong store, cố định với từng bảng.
 const col = (chart) => `var(--s${data.charts.indexOf(chart) + 1})`;
 const VIEW = {
-  ranks: 'Xếp hạng', fresh: 'Game mới', score: 'Bảng điểm game mới', rising: 'Đang nổi', soft: 'Soft launch',
+  ranks: 'Xếp hạng', fresh: 'Game mới', store: 'Vừa lên store', score: 'Bảng điểm game mới', rising: 'Đang nổi', soft: 'Soft launch',
   genres: 'Thể loại', publishers: 'Nhà phát hành',
 };
 const ALL_VIEW = { revenue: 'Điểm doanh thu', watch: 'Đang theo dõi' };
@@ -194,6 +196,11 @@ let state = {};
 let drawToken = 0;
 let routeToken = 0;
 let reports = [];
+// Tab "Vừa lên store": bộ lọc lượt tải, cách sắp xếp và số dòng đang hiện.
+const STORE_PAGE = 300;
+let storeLimit = STORE_PAGE;
+let tractionPick = '';
+let orderPick = 'new';
 const reportsPromise = fetch('reports/index.json', { cache: 'no-cache' })
   .then((r) => (r.ok ? r.json() : []))
   .catch(() => []);
@@ -277,7 +284,7 @@ async function route() {
   if (token !== routeToken) return;
   data = loaded;
   state = next;
-  if (!VIEW[state.view]) state.view = 'ranks';
+  if (!VIEW[state.view] || (state.view === 'store' && !data.storeNewCount)) state.view = 'ranks';
   if (!data.charts.includes(state.chart)) state.chart = data.charts[0];
   if (!data.countries.includes(state.country)) state.country = data.countries[0];
   if (state.app && !data.apps[state.app]) delete state.app;
@@ -296,6 +303,7 @@ async function route() {
 }
 
 function set(over) {
+  storeLimit = STORE_PAGE;
   Object.assign(state, over);
   history.replaceState(null, '', hashFor({}));
   render();
@@ -318,7 +326,7 @@ function storeTabs() {
 // Tab tổng hợp: điểm doanh thu ước tính, gộp Android và iOS.
 function renderAll() {
   storeTabs();
-  for (const id of ['charts', 'country', 'genre']) $(id).hidden = true;
+  for (const id of ['charts', 'country', 'genre', 'traction', 'order']) $(id).hidden = true;
   $('views').hidden = false;
   segment($('views'), Object.entries(ALL_VIEW), state.view, (v) => {
     location.hash = `#store=${ALL}&view=${v}`;
@@ -414,13 +422,16 @@ async function renderWatch() {
 function renderList() {
   storeTabs();
   for (const id of ['views', 'country', 'genre']) $(id).hidden = false;
-  segment($('views'), Object.entries(VIEW), state.view, (v) => set({ view: v }));
+  // Tab "Vừa lên store" chỉ có ở store có danh sách app mới (Google Play, App Store).
+  const views = Object.entries(VIEW).filter(([v]) => v !== 'store' || data.storeNewCount);
+  segment($('views'), views, state.view, (v) => set({ view: v }));
   // Chỉ hiện những bảng mà nước đang chọn có dữ liệu.
   const avail = data.charts.filter((c) => data.ranks[state.country]?.[c]);
   if (avail.length && !avail.includes(state.chart)) state.chart = avail[0];
   segment($('charts'), avail.map((c) => [c, CHART[c] ?? c]), state.chart, (c) => set({ chart: c }));
   $('charts').hidden = state.view !== 'ranks' && state.view !== 'genres';
-  $('country').hidden = state.view === 'soft' || state.view === 'score';
+  $('country').hidden = state.view === 'soft' || state.view === 'score' || state.view === 'store';
+  $('traction').hidden = $('order').hidden = state.view !== 'store';
   $('genre').hidden = state.view === 'genres';
   $('q').placeholder =
     state.view === 'genres' ? 'Tìm thể loại' : state.view === 'publishers' ? 'Tìm nhà phát hành' : 'Tìm tên game hoặc nhà phát hành';
@@ -435,9 +446,68 @@ function renderList() {
   let head = '';
   let hint = '';
   let total = 0;
+  let countText = null;
+  let emptyText = null;
   const html = [];
 
-  if (state.view === 'ranks') {
+  if (state.view === 'store') {
+    const key = `new/${state.store}`;
+    const extra = cache[key];
+    if (!extra) {
+      // File này lớn nên chỉ tải khi mở tab; tải xong thì vẽ lại nếu người dùng vẫn ở tab này.
+      const storeId = state.store;
+      loadStore(key)
+        .catch(() => (cache[key] = { list: [], metric: 'installs', days: 14 }))
+        .then(() => {
+          if (state.store === storeId && state.view === 'store' && !state.app) renderList();
+        });
+      emptyText = 'Đang tải danh sách…';
+    } else {
+      const byInstalls = extra.metric === 'installs';
+      const what = byInstalls ? 'lượt tải' : 'đánh giá';
+      const options = byInstalls
+        ? [['', 'Mọi lượt tải'], ['0-0', 'Chưa có lượt tải'], ['0-99', 'Dưới 100 lượt tải'], ['0-999', 'Dưới 1.000 lượt tải'], ['1000-', 'Từ 1.000 lượt tải']]
+        : [['', 'Mọi game'], ['0-0', 'Chưa có đánh giá'], ['1-', 'Đã có đánh giá']];
+      if (!options.some(([v]) => v === tractionPick)) tractionPick = '';
+      $('traction').innerHTML = options.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+      $('traction').value = tractionPick;
+      $('order').innerHTML = `<option value="new">Mới nhất trước</option><option value="top">Nhiều ${what} nhất trước</option>`;
+      $('order').value = orderPick;
+
+      hint = `Game phát hành trong ${extra.days} ngày gần đây, lấy thẳng từ danh sách app mới của store và chưa vào bảng xếp hạng nào ` +
+        '(không lọc theo quốc gia). Bấm tên game để mở trang của nó trên store. ' +
+        (byInstalls
+          ? 'Lượt tải là mức Google Play công bố lúc phát hiện, chỉ được cập nhật lại trong khoảng 3 ngày đầu. ' +
+            'Thể loại đông game (Puzzle, Casual…) mỗi ngày chỉ lấy được khoảng 100 game mới nhất.'
+          : 'App Store không công bố lượt tải, nên chỉ có số lượt đánh giá.');
+      head = `<th>Game</th><th class="genre">Thể loại</th><th class="num">Phát hành</th><th class="num">${byInstalls ? 'Lượt tải' : 'Đánh giá'}</th><th class="num wide-only">Phát hiện</th>`;
+      const [min, max] = tractionPick ? tractionPick.split('-').map((v) => (v === '' ? Infinity : Number(v))) : [null, null];
+      let list = extra.list.filter(([, n, d, g, , , , t]) => {
+        if (state.genre && g !== state.genre) return false;
+        if (min !== null && (t === null || t < min || t > max)) return false;
+        return !q || n.toLowerCase().includes(q) || d.toLowerCase().includes(q);
+      });
+      if (orderPick === 'top') list = [...list].sort((a, b) => (b[7] ?? -1) - (a[7] ?? -1));
+      total = extra.list.length;
+      for (const [id, n, d, g, i, released, found, t, label, link] of list.slice(0, storeLimit)) {
+        const icon = safeUrl(i);
+        const url = safeUrl(link || (state.store === 'gplay' ? 'https://play.google.com/store/apps/details?id=' + encodeURIComponent(id) : ''));
+        const amount = label ? esc(label) : t === null ? '<span class="flat">–</span>' : t.toLocaleString('vi-VN');
+        html.push(
+          '<tr><td class="gcell"><div class="game">' +
+            (icon ? `<img src="${esc(icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<img alt="">') +
+            `<div class="info"><div class="name">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(n)} ↗</a>` : esc(n)}</div>` +
+            `<div class="dev">${esc(d)}</div></div></div></td><td class="genre">${esc(g)}</td>` +
+            `<td class="num note">${released ? dm(released) : '<span class="flat">–</span>'}</td>` +
+            `<td class="num">${amount}</td><td class="num note wide-only">${dm(found)}</td></tr>`
+        );
+      }
+      countText = `${Math.min(list.length, storeLimit)}/${list.length} game khớp bộ lọc, tổng ${total}`;
+      if (list.length > storeLimit) {
+        html.push(`<tr><td colspan="5" style="text-align:center"><button type="button" class="btn" data-more>Hiện thêm ${Math.min(STORE_PAGE, list.length - storeLimit)} game</button></td></tr>`);
+      }
+    }
+  } else if (state.view === 'ranks') {
     // Ở bảng Doanh thu, hiện thêm hạng Miễn phí: doanh thu cao mà lượt tải thấp là game kiếm tiền hiệu quả.
     const withFree = state.chart === 'grossing' && data.ranks[state.country]?.free;
     const freeRank = withFree ? new Map(data.ranks[state.country].free.map((x, i) => [x[0], i + 1])) : null;
@@ -523,8 +593,9 @@ function renderList() {
   } else if (state.view === 'fresh') {
     hint = `Game phát hành trong 30 ngày, hoặc lần đầu xuất hiện trên bảng xếp hạng trong 7 ngày, đang có mặt ở ${where}. ` +
       'Nhãn "BẢNG THỂ LOẠI" là game mới chỉ có trên bảng thể loại con, chưa vào bảng chung. ' +
-      'Ba nhãn sau là game chưa vào bảng nào (không lọc theo quốc gia): "VỪA PHÁT HÀNH" lấy từ danh sách app mới của store, ' +
-      '"SẮP RA MẮT" là game đang mở đặt trước hoặc chưa tới ngày phát hành, "NHÀ PHÁT HÀNH" là game vừa ra của nhà phát hành đang theo dõi.';
+      'Hai nhãn sau là game chưa vào bảng nào (không lọc theo quốc gia): "SẮP RA MẮT" là game đang mở đặt trước hoặc chưa tới ngày phát hành, ' +
+      '"NHÀ PHÁT HÀNH" là game vừa ra của nhà phát hành đang theo dõi.' +
+      (data.storeNewCount ? ' Game vừa lên store, chưa có hoặc có rất ít lượt tải, nằm ở tab "Vừa lên store".' : '');
     head = `<th>Game</th><th class="genre">Thể loại</th><th>Vì sao là mới</th><th class="num">Hạng tại ${esc(where)}</th>`;
     const reasonOf = (why, date) => (why === 'released' ? `Phát hành ${dmy(date)}` : `Lần đầu thấy ${dmy(date)}`);
     const OFF_BADGE = { dev: 'NHÀ PHÁT HÀNH', new: 'VỪA PHÁT HÀNH', prereg: 'SẮP RA MẮT' };
@@ -612,6 +683,11 @@ function renderList() {
   $('head').innerHTML = `<tr>${head}</tr>`;
   $('rows').innerHTML = html.join('');
   $('rows').onclick = (e) => {
+    if (e.target.closest('button[data-more]')) {
+      storeLimit += STORE_PAGE;
+      renderList();
+      return;
+    }
     const a = e.target.closest('a[data-dev]');
     if (!a) return;
     e.preventDefault();
@@ -622,13 +698,13 @@ function renderList() {
   $('hint').textContent = hint;
   $('hint').hidden = !hint;
   const unit = state.view === 'genres' ? 'thể loại' : state.view === 'publishers' ? 'nhà phát hành' : 'game';
-  $('count').textContent = total ? `${html.length}/${total} ${unit}` : '';
+  $('count').textContent = countText ?? (total ? `${html.length}/${total} ${unit}` : '');
   $('empty').hidden = html.length > 0;
-  $('empty').textContent = total
+  $('empty').textContent = emptyText ?? (total
     ? 'Không có game nào khớp bộ lọc.'
     : state.view === 'ranks'
       ? 'Chưa có dữ liệu cho bảng này.'
-      : 'Chưa có game nào đạt điều kiện. Danh sách này cần vài ngày dữ liệu để có ý nghĩa.';
+      : 'Chưa có game nào đạt điều kiện. Danh sách này cần vài ngày dữ liệu để có ý nghĩa.');
 }
 
 // Lịch sử hạng theo ngày của một nước: mỗi phần tử là { bảng: [id theo thứ hạng] } hoặc null.
@@ -917,7 +993,21 @@ async function main() {
 
   $('country').onchange = (e) => set({ country: e.target.value });
   $('genre').onchange = (e) => set({ genre: e.target.value });
-  $('q').oninput = () => (state.store === ALL ? renderAll() : renderList());
+  $('q').oninput = () => {
+    storeLimit = STORE_PAGE;
+    if (state.store === ALL) renderAll();
+    else renderList();
+  };
+  $('traction').onchange = (e) => {
+    tractionPick = e.target.value;
+    storeLimit = STORE_PAGE;
+    renderList();
+  };
+  $('order').onchange = (e) => {
+    orderPick = e.target.value;
+    storeLimit = STORE_PAGE;
+    renderList();
+  };
   window.onhashchange = () => { route(); window.scrollTo(0, 0); };
   await route();
 }

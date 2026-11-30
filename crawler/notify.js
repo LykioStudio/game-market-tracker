@@ -67,8 +67,11 @@ export function buildSummary(summary, status, dashboardUrl) {
     }
     const day = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : '');
     if (s.storeNew?.length) {
-      lines.push(`Vừa phát hành trên store (${s.storeNewCount} game, chưa vào bảng):`);
-      for (const x of s.storeNew) lines.push(`• ${title(x)} (${[day(x.released), esc(x.developer)].filter(Boolean).join(', ')})`);
+      lines.push(`Vừa lên store (${s.storeNewToday ?? 0} game phát hiện hôm nay, ${s.storeNewCount} game trong 14 ngày), nổi nhất:`);
+      for (const x of s.storeNew) {
+        const facts = [day(x.released), x.installs && `${esc(x.installs)} lượt tải`, esc(x.developer)];
+        lines.push(`• ${title(x)} (${facts.filter(Boolean).join(', ')})`);
+      }
     }
     if (s.upcoming?.length) {
       lines.push(`Sắp ra mắt (${s.upcomingCount} game):`);
