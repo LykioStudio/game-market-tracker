@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Game Market Tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2032%2032%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%232a78d6%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2217%22%20width%3D%224%22%20height%3D%228%22%20rx%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.7%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2212%22%20width%3D%224%22%20height%3D%2213%22%20rx%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.85%22%2F%3E%3Crect%20x%3D%2221%22%20y%3D%227%22%20width%3D%224%22%20height%3D%2218%22%20rx%3D%221.5%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E">
+<script>
+  // Giao diện sáng/tối người dùng đã chọn: đặt ngay từ đầu để trang không nháy màu khi mở.
+  try {
+    const t = localStorage.getItem('gmt-theme');
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
 <style>
   :root {
     --bg: #f6f7f9; --card: #ffffff; --text: #16181d; --muted: #6b7280; --line: #e5e7eb;
@@ -12,13 +20,22 @@
     --new-bg: #fef3c7; --new-text: #92400e; --hover: #f3f4f6;
     --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6;
   }
+  /* Tối: theo cài đặt của máy, trừ khi người dùng bấm chọn Sáng hoặc Tối (data-theme). */
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
       --bg: #0f1115; --card: #181b21; --text: #e8eaed; --muted: #9aa1ad; --line: #2a2e37;
       --accent: #5b8def; --accent-text: #0f1115; --up: #4ade80; --down: #f87171;
       --new-bg: #453a12; --new-text: #fcd34d; --hover: #1f232b;
       --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9;
     }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+      --bg: #0f1115; --card: #181b21; --text: #e8eaed; --muted: #9aa1ad; --line: #2a2e37;
+      --accent: #5b8def; --accent-text: #0f1115; --up: #4ade80; --down: #f87171;
+      --new-bg: #453a12; --new-text: #fcd34d; --hover: #1f232b;
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -33,7 +50,8 @@
   }
   .top-in { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
   .logo { font-size: 18px; font-weight: 700; color: var(--text); text-decoration: none; white-space: nowrap; }
-  .logo i { font-style: normal; color: var(--accent); margin-right: 6px; }
+  .logo { display: inline-flex; align-items: center; gap: 8px; }
+  .logo svg { width: 26px; height: 26px; flex: none; }
   .gsearch { position: relative; margin-left: auto; flex: 0 1 380px; min-width: 220px; }
   .gsearch input { width: 100%; }
   .pop {
@@ -69,9 +87,11 @@
   }
   @media (max-width: 640px) {
     .top { position: static; }
-    .gsearch { flex-basis: 100%; margin-left: 0; }
+    .gsearch { flex-basis: 100%; margin-left: 0; order: 3; }
+    #theme { margin-left: auto; }
     #stores { display: flex; width: 100%; }
     #stores button { flex: 1; padding: 7px 6px; font-size: 14px; }
+    #stores .sdot { display: none; }
     #today .stats { grid-template-columns: 1fr 1fr; gap: 8px; }
     #today .stat { padding: 10px 12px; }
     #today .nums a { font-size: 12px; gap: 6px; }
@@ -192,6 +212,7 @@
     /* Trên điện thoại, mỗi dòng có game thành một thẻ: dòng trên là hạng và tên game,
        dòng dưới là các cột còn lại, mỗi ô kèm tên cột (data-label, gắn lúc vẽ bảng). */
     #table thead { display: none; }
+    #table:has(td.gcell), #table:has(td.gcell) > tbody { display: block; }
     tbody tr:has(> td.gcell) {
       display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 3px;
       padding: 10px 12px; border-bottom: 1px solid var(--line);
@@ -199,26 +220,72 @@
     tbody tr:has(> td.gcell):last-child { border-bottom: 0; }
     tbody tr:has(> td.gcell) > td { border: 0; padding: 0; width: auto; text-align: left; font-size: 12px; white-space: nowrap; }
     tbody tr:has(> td.gcell) > td:empty { display: none; }
-    tbody tr:has(> td.gcell) > td.rank { width: 24px; text-align: right; font-size: 15px; }
+    tbody tr:has(> td.gcell) > td.rank:first-child { width: 26px; text-align: right; font-size: 15px; }
     tbody tr:has(> td.gcell) > td.gcell { flex: 1 1 calc(100% - 40px); max-width: none; min-width: 0; font-size: 15px; }
     tbody tr:has(> td.gcell) > td.gcell:first-child { flex-basis: 100%; }
     tbody tr:has(> td.gcell) > td.genre { display: block; color: var(--muted); }
-    tbody tr:has(> td.gcell) > td:not(.rank):not(.gcell)[data-label]::before { content: attr(data-label) ' '; color: var(--muted); font-weight: 400; }
+    tbody tr:has(> td.gcell) > td:not(.gcell)[data-label]::before { content: attr(data-label) ' '; color: var(--muted); font-weight: 400; }
     tbody tr:has(> td.gcell) > td.genre::before { content: none !important; }
     td.rank + td.gcell + td { margin-left: 82px; }
     td.gcell:first-child + td { margin-left: 48px; }
   }
+
+  /* Gói 2: chi tiết trình bày. */
+  .flag { width: 18px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
+  .sdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .seg button[aria-pressed="true"] .sdot { box-shadow: 0 0 0 2px var(--accent-text); }
+  .gtag {
+    display: inline-block; font-size: 12px; line-height: 1.6; padding: 0 8px; border-radius: 999px; white-space: nowrap;
+    color: color-mix(in srgb, var(--c) 75%, var(--text)); background: color-mix(in srgb, var(--c) 14%, transparent);
+  }
+  .ph {
+    display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 10px;
+    background: color-mix(in srgb, var(--c) 22%, var(--card)); color: color-mix(in srgb, var(--c) 80%, var(--text));
+    font-weight: 700; font-size: 18px;
+  }
+  .titem .ph { width: 34px; height: 34px; border-radius: 8px; font-size: 15px; }
+  .hero .ph { width: 72px; height: 72px; border-radius: 16px; font-size: 30px; }
+  .medal {
+    display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+    font-size: 13px; color: #1b1b1b; background: var(--m);
+  }
+  .medal.m1 { --m: linear-gradient(135deg, #ffe27a, #e0a800); }
+  .medal.m2 { --m: linear-gradient(135deg, #f0f2f5, #aab2bd); }
+  .medal.m3 { --m: linear-gradient(135deg, #f3c39a, #c2793d); }
+  .badge { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); letter-spacing: .02em; }
+  .badge.k-new { background: var(--new-bg); color: var(--new-text); }
+  .badge.k-up { background: color-mix(in srgb, var(--up) 16%, transparent); color: var(--up); }
+  .badge.k-down { background: color-mix(in srgb, var(--down) 16%, transparent); color: var(--down); }
+  .delta.big span, .move.big { font-weight: 700; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 14%, transparent); }
+  @keyframes shimmer { 0% { opacity: .55; } 50% { opacity: 1; } 100% { opacity: .55; } }
+  .skl { border-radius: 10px; background: var(--hover); animation: shimmer 1.4s ease-in-out infinite; }
+  tr.sk td { border-bottom: 0; padding: 5px 12px; }
+  tr.sk:hover { background: none; }
+
+  /* Hàng tiêu đề bảng dính dưới thanh trên cùng khi cuộn; bấm để sắp xếp. */
+  #list > .card { overflow: visible; }
+  #table th { position: sticky; top: var(--top-h, 0px); z-index: 2; background: var(--card); }
+  #table th:first-child { border-top-left-radius: 12px; }
+  #table th:last-child { border-top-right-radius: 12px; }
+  #table tr:last-child td:first-child { border-bottom-left-radius: 12px; }
+  #table tr:last-child td:last-child { border-bottom-right-radius: 12px; }
+  #table th.sortable { cursor: pointer; user-select: none; }
+  #table th.sortable:hover { color: var(--text); }
+  #table th[data-sort="asc"]::after { content: " ▲"; color: var(--accent); }
+  #table th[data-sort="desc"]::after { content: " ▼"; color: var(--accent); }
+  @media (max-width: 900px) { #list > .card { overflow-x: auto; } #table th { position: static; } }
 </style>
 </head>
 <body>
 <header class="top">
   <div class="top-in">
-    <a class="logo" href="#view=today"><i>▲</i>Game Market Tracker</a>
+    <a class="logo" href="#view=today"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2a78d6"/><rect x="7" y="17" width="4" height="8" rx="1.5" fill="#fff" opacity=".7"/><rect x="14" y="12" width="4" height="13" rx="1.5" fill="#fff" opacity=".85"/><rect x="21" y="7" width="4" height="18" rx="1.5" fill="#fff"/></svg>Game Market Tracker</a>
     <span class="meta" id="updated">Đang tải dữ liệu…</span>
     <div class="gsearch">
       <input type="search" id="gq" placeholder="Tìm game trên mọi cửa hàng" aria-label="Tìm game trên mọi cửa hàng" autocomplete="off">
       <div class="pop" id="gres" hidden></div>
     </div>
+    <button type="button" class="btn" id="theme" title="Đổi giao diện sáng hoặc tối"></button>
   </div>
 </header>
 
@@ -293,8 +360,78 @@ function chartName(c) {
   return c.slice(dot + 1).split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 }
 // [hạng, nước, bảng] -> "#12 Puzzle, Mỹ"
-const placeText = (p) => `#${p[0]}${p[2] && p[2] !== 'free' ? ' ' + esc(chartName(p[2])) : ''}, ${esc(countryName(p[1]))}`;
+const placeText = (p) => `#${p[0]}${p[2] && p[2] !== 'free' ? ' ' + esc(chartName(p[2])) : ''}, ${countryHtml(p[1])}`;
 const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+
+// Màu cố định theo chữ (thể loại, chữ cái đầu khi thiếu icon): cùng một chữ luôn cùng một màu.
+function colorOf(text) {
+  let h = 0;
+  for (const ch of String(text)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return `var(--s${(h % 7) + 1})`;
+}
+const genreTag = (g) => (g ? `<span class="gtag" style="--c:${colorOf(g)}">${esc(g)}</span>` : '');
+
+// Ô chữ cái đầu thay cho icon thiếu hoặc không tải được.
+function placeholder(name) {
+  const first = Array.from(String(name ?? '').trim())[0] ?? '?';
+  return `<span class="ph" style="--c:${colorOf(name)}" aria-hidden="true">${esc(first.toUpperCase())}</span>`;
+}
+const iconHtml = (url, name) =>
+  url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-n="${esc(name ?? '')}">` : placeholder(name);
+
+const rankHtml = (n) => (n <= 3 ? `<span class="medal m${n}">${n}</span>` : String(n));
+
+// Chấm màu nhận diện từng cửa hàng.
+const STORE_COLOR = { gplay: '#01875f', ios: '#0a84ff', taptap: '#14b9c8', huawei: '#e0283a' };
+const storeDot = (id) => `<i class="sdot" style="background:${STORE_COLOR[id] ?? 'var(--muted)'}"></i>`;
+
+// Cờ nước vẽ bằng SVG ngay trong trang (Windows không hiện được cờ emoji, và không phải tải ảnh ở đâu).
+function star(cx, cy, r) {
+  const p = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? r * 0.4 : r;
+    p.push((cx + rr * Math.cos(a)).toFixed(2) + ',' + (cy + rr * Math.sin(a)).toFixed(2));
+  }
+  return p.join(' ');
+}
+const stripes = (colors, vertical = false) =>
+  colors
+    .map((c, i) => {
+      const n = colors.length;
+      return vertical
+        ? `<rect x="${(30 / n) * i}" width="${30 / n + 0.1}" height="20" fill="${c}"/>`
+        : `<rect y="${(20 / n) * i}" width="30" height="${20 / n + 0.1}" fill="${c}"/>`;
+    })
+    .join('');
+const FLAG = {
+  us: () =>
+    stripes(Array.from({ length: 13 }, (_, i) => (i % 2 ? '#fff' : '#b22234'))) + '<rect width="13" height="10.8" fill="#3c3b6e"/>',
+  jp: () => '<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/>',
+  kr: () =>
+    '<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="5" fill="#cd2e3a"/>' +
+    '<path d="M10 10a5 5 0 0 0 10 0z" fill="#0047a0"/>',
+  tw: () => '<rect width="30" height="20" fill="#fe0000"/><rect width="15" height="10" fill="#000095"/><circle cx="7.5" cy="5" r="2.6" fill="#fff"/>',
+  cn: () => `<rect width="30" height="20" fill="#de2910"/><polygon points="${star(6, 6, 3.6)}" fill="#ffde00"/>`,
+  de: () => stripes(['#000', '#dd0000', '#ffce00']),
+  gb: () =>
+    '<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/>' +
+    '<path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.4"/><path d="M15 0v20M0 10h30" stroke="#fff" stroke-width="6"/>' +
+    '<path d="M15 0v20M0 10h30" stroke="#c8102e" stroke-width="3.4"/>',
+  fr: () => stripes(['#0055a4', '#fff', '#ef4135'], true),
+  br: () =>
+    '<rect width="30" height="20" fill="#009c3b"/><polygon points="15,2.5 27.5,10 15,17.5 2.5,10" fill="#ffdf00"/><circle cx="15" cy="10" r="4.2" fill="#002776"/>',
+  in: () => stripes(['#ff9933', '#fff', '#138808']) + '<circle cx="15" cy="10" r="2.4" fill="none" stroke="#000080" stroke-width=".8"/>',
+  id: () => stripes(['#ce1126', '#fff']),
+  th: () => stripes(['#a51931', '#f4f5f8', '#2d2a4a', '#2d2a4a', '#f4f5f8', '#a51931']),
+  vn: () => `<rect width="30" height="20" fill="#da251d"/><polygon points="${star(15, 10.5, 6)}" fill="#ffff00"/>`,
+  ww: () =>
+    '<rect width="30" height="20" fill="#2a78d6"/><g fill="none" stroke="#fff" stroke-width="1.2"><circle cx="15" cy="10" r="7"/>' +
+    '<ellipse cx="15" cy="10" rx="3" ry="7"/><path d="M8 10h14"/></g>',
+};
+const flag = (c) =>
+  FLAG[c] ? `<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${FLAG[c]()}</svg>` : '';
+const countryHtml = (c) => `${flag(c)}${esc(countryName(c))}`;
 
 const cache = {};
 const dayCache = {};
@@ -405,14 +542,84 @@ function setHint(content, isHtml = false) {
   $('help').classList.toggle('on', helpOpen);
 }
 
+// Khung chờ (các khối xám nhấp nháy) trong lúc tải dữ liệu.
+const skeletonRows = (n) => '<tr class="sk"><td colspan="9"><div class="skl" style="height:40px"></div></td></tr>'.repeat(n);
+function showLoading(which) {
+  show(which);
+  if (which === 'detail') {
+    $('detail').innerHTML = '<div class="card pad"><div class="skl" style="height:72px"></div></div><div class="card pad"><div class="skl" style="height:260px"></div></div>';
+    return;
+  }
+  $('head').innerHTML = '';
+  $('rows').innerHTML = skeletonRows(10);
+  $('empty').hidden = true;
+  $('count').textContent = '';
+}
+
+// Sắp xếp theo cột: bấm tiêu đề cột lần 1, lần 2 đảo chiều, lần 3 về thứ tự gốc.
+// Chỉ sắp xếp các dòng đang hiện trên trang, không đổi dữ liệu.
+let sortBy = null;
+const pageKey = () => (state.store === ALL ? 'all:' + state.view : `${state.store}:${state.view}:${state.chart}`);
+const numericTh = (th) => th.classList.contains('num') || th.classList.contains('delta') || th.classList.contains('rank');
+const sortableTh = (th) => th.textContent.trim() && !th.classList.contains('spark');
+function cellValue(td, numeric) {
+  if (!td) return null;
+  if (td.classList.contains('gcell')) return td.querySelector('.name')?.textContent.trim().toLowerCase() ?? '';
+  if (!numeric) return td.textContent.trim().toLowerCase() || null;
+  if (td.dataset.v !== undefined) return td.dataset.v === '' ? null : Number(td.dataset.v);
+  const t = td.textContent.trim();
+  let m = t.match(/^(\d\d)\/(\d\d)(?:\/(\d{4}))?/); // ngày dd/mm hoặc dd/mm/yyyy
+  if (m) return Number(m[3] ?? 0) * 10000 + Number(m[2]) * 100 + Number(m[1]);
+  m = t.match(/([▼-])?\s*#?(\d[\d.,]*)/);
+  if (!m) return null;
+  const n = Number(m[2].replace(/[.,]/g, ''));
+  return m[1] ? -n : n;
+}
+function applySort() {
+  const ths = [...$('head').querySelectorAll('th')];
+  const on = sortBy && sortBy.page === pageKey() ? sortBy : null;
+  ths.forEach((th, i) => {
+    th.classList.toggle('sortable', !!sortableTh(th));
+    th.dataset.sort = on && on.col === i ? on.dir : '';
+  });
+  if (!on || !ths[on.col]) return;
+  const numeric = numericTh(ths[on.col]);
+  const rows = [...$('rows').children];
+  const fixed = rows.filter((r) => r.querySelector('[data-more]') || r.classList.contains('sk'));
+  const body = rows.filter((r) => !fixed.includes(r));
+  const val = new Map(body.map((r) => [r, cellValue(r.children[on.col], numeric)]));
+  body.sort((a, b) => {
+    const x = val.get(a), y = val.get(b);
+    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1; // ô trống luôn xuống cuối
+    const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'vi');
+    return on.dir === 'asc' ? c : -c;
+  });
+  $('rows').append(...body, ...fixed);
+}
+function pickSort(th) {
+  const ths = [...$('head').querySelectorAll('th')];
+  const col = ths.indexOf(th);
+  if (col === -1 || !sortableTh(th)) return;
+  // Lần bấm đầu: cột hạng và chữ xếp tăng dần, cột số và thay đổi xếp giảm dần (lớn nhất lên đầu).
+  const first = th.classList.contains('rank') || !numericTh(th) ? 'asc' : 'desc';
+  const same = sortBy && sortBy.page === pageKey() && sortBy.col === col;
+  if (!same) sortBy = { page: pageKey(), col, dir: first };
+  else if (sortBy.dir === first) sortBy.dir = first === 'asc' ? 'desc' : 'asc';
+  else sortBy = null;
+  if (sortBy) applySort();
+  else if (state.store === ALL) renderAll();
+  else renderList();
+}
+
 // Gắn tên cột vào từng ô, để bản điện thoại (mỗi dòng một thẻ) ghi được "Hôm qua ▲ 3".
 function labelCells() {
   const names = [...$('head').querySelectorAll('th')].map((th) => th.textContent.trim());
   for (const tr of $('rows').children) {
     [...tr.children].forEach((td, i) => {
-      if (names[i] && !td.classList.contains('gcell') && !td.classList.contains('rank')) td.dataset.label = names[i];
+      if (names[i] && !td.classList.contains('gcell') && !(i === 0 && td.classList.contains('rank'))) td.dataset.label = names[i];
     });
   }
+  applySort();
 }
 
 // Hạng tốt nhất hiện tại của một game trên mọi nước và mọi bảng của một store.
@@ -439,12 +646,15 @@ function segment(el, items, current, onPick) {
   };
 }
 
+// Ô thay đổi hạng. Tăng hoặc giảm từ 10 bậc trở lên thì tô đậm. data-v dùng khi sắp xếp theo cột.
+const BIG_MOVE = 10;
 function deltaCell(v) {
   if (v === null || v === undefined) return '<td class="delta flat"></td>';
-  if (v === 'new') return '<td class="delta"><span class="badge">MỚI</span></td>';
-  if (v > 0) return `<td class="delta up">▲ ${v}</td>`;
-  if (v < 0) return `<td class="delta down">▼ ${-v}</td>`;
-  return '<td class="delta flat">–</td>';
+  if (v === 'new') return '<td class="delta" data-v="9999"><span class="badge k-new">MỚI</span></td>';
+  const big = Math.abs(v) >= BIG_MOVE ? ' big' : '';
+  if (v > 0) return `<td class="delta up${big}" data-v="${v}"><span>▲ ${v}</span></td>`;
+  if (v < 0) return `<td class="delta down${big}" data-v="${v}"><span>▼ ${-v}</span></td>`;
+  return '<td class="delta flat" data-v="0">–</td>';
 }
 
 function gameCell(id) {
@@ -452,7 +662,7 @@ function gameCell(id) {
   const icon = safeUrl(a.i);
   return (
     '<td class="gcell"><div class="game">' +
-    (icon ? `<img src="${esc(icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<img alt="">') +
+    iconHtml(icon, a.n) +
     `<div class="info"><div class="name"><a href="${esc(hashFor({ app: id }))}">${esc(a.n)}</a></div>` +
     `<div class="dev">${esc(a.d)}</div></div></div></td>`
   );
@@ -482,6 +692,7 @@ async function route() {
   // Mở web lần đầu (không có gì sau dấu #) hoặc bấm "Hôm nay": trang tóm tắt.
   if (!next.store && !next.app) return renderToday(token);
   if (next.store === ALL) {
+    if (!cache.revenue) showLoading('list');
     const revenue = await loadStore('revenue');
     if (token !== routeToken) return;
     data = revenue;
@@ -497,6 +708,7 @@ async function route() {
   if (!index.stores.some((s) => s.id === next.store)) next.store = index.stores[0].id;
   // Đường dẫn thiếu bảng, nước, thể loại (ví dụ từ trang Hôm nay) thì dùng lựa chọn lần trước.
   for (const k of ['view', 'chart', 'country', 'genre']) if (next[k] === undefined && prefs[k]) next[k] = prefs[k];
+  if (!cache[next.store]) showLoading(next.app ? 'detail' : 'list');
   const loaded = await loadStore(next.store);
   if (token !== routeToken) return;
   data = loaded;
@@ -544,6 +756,7 @@ function storeTabs() {
   segment($('stores'), items, state.store, (id) => {
     location.hash = hashFor({ store: id, app: '' });
   });
+  for (const b of $('stores').children) b.insertAdjacentHTML('afterbegin', storeDot(b.dataset.id));
 }
 
 // Tab tổng hợp: điểm doanh thu ước tính, gộp Android và iOS.
@@ -562,10 +775,10 @@ function renderAll() {
     const link = g.m[0] ? '#' + new URLSearchParams({ store: g.m[0][0], app: g.m[0][1] }) : '';
     const change = g.p === null ? null : g.p === 0 ? 'new' : g.p - (i + 1);
     html.push(
-      `<tr><td class="rank">${i + 1}</td><td class="gcell"><div class="game">` +
-        (icon ? `<img src="${esc(icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<img alt="">') +
+      `<tr><td class="rank">${rankHtml(i + 1)}</td><td class="gcell"><div class="game">` +
+        iconHtml(icon, g.n) +
         `<div class="info"><div class="name">${link ? `<a href="${esc(link)}">${esc(g.n)}</a>` : esc(g.n)}</div>` +
-        `<div class="dev">${esc(g.d)}</div></div></div></td><td class="genre">${esc(g.g)}</td>` +
+        `<div class="dev">${esc(g.d)}</div></div></div></td><td class="genre">${genreTag(g.g)}</td>` +
         `<td class="num"><b>${g.s.toFixed(1)}</b><div class="bar"><i style="width:${Math.max(2, g.s)}%"></i></div></td>` +
         `<td class="num note">${g.a.toFixed(1)}</td><td class="num note">${g.o.toFixed(1)}</td>${deltaCell(change)}</tr>`
     );
@@ -606,10 +819,10 @@ async function renderWatch() {
     const link = '#' + new URLSearchParams({ store: storeId, app: appId });
     html.push(
       '<tr><td class="gcell"><div class="game">' +
-        (icon ? `<img src="${esc(icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<img alt="">') +
+        iconHtml(icon, name) +
         `<div class="info"><div class="name">${a ? `<a href="${esc(link)}">${esc(name)}</a>` : esc(name)}</div>` +
         `<div class="dev">${esc(store?.name ?? storeId)}</div></div></div></td>` +
-        `<td class="note">${best ? `#${best.rank} ${esc(CHART[best.ch] ?? best.ch)}, ${esc(countryName(best.c))}` : 'Hiện không có trên bảng nào'}</td>` +
+        `<td class="note">${best ? `#${best.rank} ${esc(CHART[best.ch] ?? best.ch)}, ${countryHtml(best.c)}` : 'Hiện không có trên bảng nào'}</td>` +
         `${deltaCell(best ? best.d1 : null)}<td class="num"><button type="button" class="btn" data-unwatch="${esc(key)}">Bỏ</button></td></tr>`
     );
   }
@@ -673,7 +886,7 @@ function renderList() {
         .then(() => {
           if (state.store === storeId && state.view === 'store' && !state.app) renderList();
         });
-      emptyText = 'Đang tải danh sách…';
+      html.push(skeletonRows(8));
     } else {
       const byInstalls = extra.metric === 'installs';
       const what = byInstalls ? 'lượt tải' : 'đánh giá';
@@ -707,9 +920,9 @@ function renderList() {
         const amount = label ? esc(label) : t === null ? '<span class="flat">–</span>' : t.toLocaleString('vi-VN');
         html.push(
           '<tr><td class="gcell"><div class="game">' +
-            (icon ? `<img src="${esc(icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<img alt="">') +
+            iconHtml(icon, n) +
             `<div class="info"><div class="name">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(n)} ↗</a>` : esc(n)}</div>` +
-            `<div class="dev">${esc(d)}</div></div></div></td><td class="genre">${esc(g)}</td>` +
+            `<div class="dev">${esc(d)}</div></div></div></td><td class="genre">${genreTag(g)}</td>` +
             `<td class="num note">${released ? dm(released) : '<span class="flat">–</span>'}</td>` +
             `<td class="num">${amount}</td><td class="num note wide-only">${dm(found)}</td></tr>`
         );
@@ -743,7 +956,7 @@ function renderList() {
         ? `<td class="num note">${a.rc ? a.rc.toLocaleString('vi-VN') : ''}</td><td class="num note wide-only">${grow(a.rd1)}</td>`
         : '';
       html.push(
-        `<tr><td class="rank">${i + 1}</td>${gameCell(id)}<td class="genre">${esc(a.g)}</td>${free}${reserve}` +
+        `<tr><td class="rank">${rankHtml(i + 1)}</td>${gameCell(id)}<td class="genre">${genreTag(a.g)}</td>${free}${reserve}` +
           `<td class="spark wide-only" data-spark="${esc(id)}"></td>` +
           `<td class="num note wide-only">${days ? days + ' ngày' : ''}</td>${deltaCell(d1)}${deltaCell(d7)}</tr>`
       );
@@ -783,9 +996,9 @@ function renderList() {
     total = data.soft.length;
     for (const [id, countries, when, why, started] of data.soft) {
       if (!keep(id)) continue;
-      const spread = countries.length > started ? ' <span class="badge">ĐANG LAN</span>' : '';
+      const spread = countries.length > started ? ' <span class="badge k-up">ĐANG LAN</span>' : '';
       html.push(
-        `<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note" style="white-space:normal">${esc(countries.map(countryName).join(', '))}${spread}</td>` +
+        `<tr>${gameCell(id)}<td class="genre">${genreTag(data.apps[id].g)}</td><td class="note" style="white-space:normal">${countries.map(countryHtml).join(', ')}${spread}</td>` +
           `<td class="num note">${started} nước</td><td class="num note">${why === 'released' ? 'Phát hành' : 'Thấy'} ${dm(when)}</td></tr>`
       );
     }
@@ -818,7 +1031,7 @@ function renderList() {
         ? (released ? `Dự kiến ${dmy(released)}` : `Đặt trước, phát hiện ${dmy(found)}`)
         : released ? `Phát hành ${dmy(released)}` : `Phát hiện ${dmy(found)}`;
       html.push(
-        `<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note">${reason} <span class="badge">${OFF_BADGE[via] ?? OFF_BADGE.dev}</span></td>` +
+        `<tr>${gameCell(id)}<td class="genre">${genreTag(data.apps[id].g)}</td><td class="note">${reason} <span class="badge">${OFF_BADGE[via] ?? OFF_BADGE.dev}</span></td>` +
           '<td class="num note">Chưa vào bảng</td></tr>'
       );
     }
@@ -828,13 +1041,13 @@ function renderList() {
       total++;
       if (!keep(id)) continue;
       const pos = Object.entries(r).map(([c, n]) => `${esc(CHART[c] ?? c)} #${n}`).join(' · ');
-      html.push(`<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note">${reasonOf(why, date)}</td><td class="num">${pos}</td></tr>`);
+      html.push(`<tr>${gameCell(id)}<td class="genre">${genreTag(data.apps[id].g)}</td><td class="note">${reasonOf(why, date)}</td><td class="num">${pos}</td></tr>`);
     }
     for (const [id, why, date, chart, rank] of data.early?.[state.country] ?? []) {
       total++;
       if (!keep(id)) continue;
       html.push(
-        `<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note">${reasonOf(why, date)} <span class="badge">BẢNG THỂ LOẠI</span></td>` +
+        `<tr>${gameCell(id)}<td class="genre">${genreTag(data.apps[id].g)}</td><td class="note">${reasonOf(why, date)} <span class="badge">BẢNG THỂ LOẠI</span></td>` +
           `<td class="num">${esc(chartName(chart))} #${rank}</td></tr>`
       );
     }
@@ -853,16 +1066,16 @@ function renderList() {
       const age = daysBetween(e.l, data.date);
       const peak = e.p ? placeText(e.p.slice(0, 2)) : e.gp ? placeText(e.gp) : '';
       let now;
-      if (!e.n) now = '<span class="badge" title="Hôm nay không còn trên bảng nào">ĐÃ RỜI BẢNG</span>';
+      if (!e.n) now = '<span class="badge k-down" title="Hôm nay không còn trên bảng nào">ĐÃ RỜI BẢNG</span>';
       else {
         const atPeak = e.p && e.n[2] === 'free' && e.n[0] === e.p[0] && e.d > 1;
         const move = atPeak
-          ? ' <span class="badge">ĐỈNH</span>'
+          ? ' <span class="badge k-up">ĐỈNH</span>'
           : e.t > 0 ? ` <span class="up">▲${e.t}</span>` : e.t < 0 ? ` <span class="down">▼${-e.t}</span>` : '';
         now = placeText(e.n) + move;
       }
       const gross = e.g
-        ? `#${e.g[0]}, ${esc(countryName(e.g[1]))}${e.gn ? '' : ' <span class="flat">(đã rời)</span>'}`
+        ? `#${e.g[0]}, ${countryHtml(e.g[1])}${e.gn ? '' : ' <span class="flat">(đã rời)</span>'}`
         : '<span class="flat">chưa vào</span>';
       html.push(
         `<tr>${gameCell(e.id)}` +
@@ -886,9 +1099,9 @@ function renderList() {
       const updated = data.risingBase && data.apps[id].up?.some((d) => d >= data.risingBase);
       const change =
         (gain !== null ? `<span class="up">▲ ${gain}</span>` : '') +
-        (firstTop ? ` <span class="badge">VÀO TOP 50</span>` : '') +
+        (firstTop ? ` <span class="badge k-up">VÀO TOP 50</span>` : '') +
         (updated ? ` <span class="badge" title="Game ra bản cập nhật trong khoảng thời gian này">SAU CẬP NHẬT</span>` : '');
-      html.push(`<tr>${gameCell(id)}<td class="genre">${esc(data.apps[id].g)}</td><td class="note">${esc(CHART[chart] ?? chart)}</td><td class="rank">${rank}</td><td class="delta">${change}</td></tr>`);
+      html.push(`<tr>${gameCell(id)}<td class="genre">${genreTag(data.apps[id].g)}</td><td class="note">${esc(CHART[chart] ?? chart)}</td><td class="rank">${rank}</td><td class="delta">${change}</td></tr>`);
     }
   }
 
@@ -988,7 +1201,7 @@ function renderDetail() {
   const watching = getWatch().includes(watchKey);
   // Game mới chỉ có trên bảng thể loại con: ghi rõ đang đứng ở đâu, vì bảng chung bên dưới sẽ trống.
   const genrePlaces = Object.entries(data.early ?? {}).flatMap(([c, list]) =>
-    list.filter((x) => x[0] === id).map((x) => `${esc(chartName(x[3]))} #${x[4]} (${esc(countryName(c))})`)
+    list.filter((x) => x[0] === id).map((x) => `${esc(chartName(x[3]))} #${x[4]} (${countryHtml(c)})`)
   );
   const facts = [
     a.g && `Thể loại: ${esc(a.g)}`,
@@ -1005,7 +1218,7 @@ function renderDetail() {
     .map((c) => {
       const r = ranksIn(c, id);
       const cells = data.charts.map((ch) => `<td class="num">${r[ch] ? '#' + r[ch] : '<span class="flat">–</span>'}</td>`).join('');
-      return `<tr class="pick${c === state.country ? ' sel' : ''}" data-country="${esc(c)}"><td>${esc(countryName(c))}</td>${cells}</tr>`;
+      return `<tr class="pick${c === state.country ? ' sel' : ''}" data-country="${esc(c)}"><td>${countryHtml(c)}</td>${cells}</tr>`;
     })
     .join('');
 
@@ -1013,10 +1226,10 @@ function renderDetail() {
     `<div class="controls"><a class="back" href="${esc(lastList || hashFor({ app: '' }))}">← Quay lại${lastList === '#view=today' ? ' trang Hôm nay' : ' danh sách'}</a>` +
     `<button type="button" class="btn${watching ? ' on' : ''}" id="watch" style="margin-left:auto">${watching ? '★ Đang theo dõi' : '☆ Theo dõi'}</button></div>` +
     '<div class="card pad"><div class="hero">' +
-    (icon ? `<img src="${esc(icon)}" alt="" referrerpolicy="no-referrer">` : '<img alt="">') +
+    iconHtml(icon, a.n) +
     `<div class="info"><h2>${esc(a.n)}</h2><div class="dev">${esc(a.d)}</div><div class="facts">${facts.map((f) => `<span>${f}</span>`).join('')}</div></div></div></div>` +
-    `<div class="card pad"><h2>Thứ hạng theo thời gian tại ${esc(countryName(state.country))}</h2>` +
-    '<div class="legend" id="legend"></div><div class="plot" id="plot"><div class="empty">Đang tải lịch sử…</div></div></div>' +
+    `<div class="card pad"><h2>Thứ hạng theo thời gian tại ${countryHtml(state.country)}</h2>` +
+    '<div class="legend" id="legend"></div><div class="plot" id="plot"><div class="skl" style="height:240px"></div></div></div>' +
     (a.x ? '<div class="card" id="others"></div>' : '') +
     '<div class="card"><table><thead><tr><th>Quốc gia (bấm để xem biểu đồ)</th>' +
     data.charts.map((c) => `<th class="num">${esc(CHART[c] ?? c)}</th>`).join('') +
@@ -1047,7 +1260,7 @@ async function drawOthers(id, links) {
     const href = '#' + new URLSearchParams({ store: storeId, app: otherId });
     rows.push(
       `<tr><td>${esc(name)}</td><td><a class="back" href="${esc(href)}">${esc(app.n)}</a></td>` +
-        `<td class="num">${best ? `#${best.rank} ${esc(CHART[best.ch] ?? best.ch)}, ${esc(countryName(best.c))}` : ''}</td></tr>`
+        `<td class="num">${best ? `#${best.rank} ${esc(CHART[best.ch] ?? best.ch)}, ${countryHtml(best.c)}` : ''}</td></tr>`
     );
   }
   if (state.app !== id || !$('others')) return;
@@ -1172,16 +1385,26 @@ async function drawHistory(id, store) {
 }
 
 const storeName = (id) => index.stores.find((s) => s.id === id)?.name ?? id;
-const iconImg = (u) => {
+const iconImg = (u, name) => {
   const url = safeUrl(u ?? '');
-  return url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<img alt="">';
+  return iconHtml(url, name);
 };
-const moveHtml = (v) =>
-  typeof v !== 'number' || v === 0 ? '<span class="flat">–</span>' : v > 0 ? `<span class="up">▲ ${v}</span>` : `<span class="down">▼ ${-v}</span>`;
+const moveHtml = (v) => {
+  if (typeof v !== 'number' || v === 0) return '<span class="flat">–</span>';
+  const big = Math.abs(v) >= BIG_MOVE ? ' big' : '';
+  return v > 0 ? `<span class="move up${big}">▲ ${v}</span>` : `<span class="move down${big}">▼ ${-v}</span>`;
+};
 
 // Trang "Hôm nay": tóm tắt của lượt chạy mới nhất (cùng nội dung với tin Telegram), mỗi khối bấm
 // "Xem tất cả" để sang đúng mục.
 async function renderToday(token) {
+  if (!cache.today) {
+    show('today');
+    $('today').innerHTML =
+      '<div class="skl" style="height:52px;max-width:360px;margin-bottom:14px"></div><div class="stats">' +
+      '<div class="skl" style="height:110px"></div>'.repeat(4) + '</div><div class="tgrid">' +
+      '<div class="skl" style="height:360px"></div>'.repeat(2) + '</div>';
+  }
   const [t, rev] = await Promise.all([loadStore('today').catch(() => null), loadStore('revenue').catch(() => null)]);
   if (token !== routeToken) return;
   state = { page: 'today' };
@@ -1196,7 +1419,7 @@ async function renderToday(token) {
     return;
   }
 
-  const where = (x) => `${esc(chartName(x.chart))}, ${esc(countryName(x.country))}`;
+  const where = (x) => `${esc(chartName(x.chart))}, ${countryHtml(x.country)}`;
   // Xen kẽ các store để store nào cũng có mặt trong danh sách ngắn.
   const mix = (key, max) => {
     const lists = t.stores.map((s) => (s[key] ?? []).map((x) => ({ ...x, store: s.id })));
@@ -1212,8 +1435,8 @@ async function renderToday(token) {
       ? `<a href="${esc(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${esc(x.name)}${external ? ' ↗' : ''}</a>`
       : esc(x.name);
     return (
-      `<div class="titem">${iconImg(x.i)}<div class="info"><div class="name">${name}</div>` +
-      `<div class="dev">${tag ? `<span class="tag">${esc(tag)}</span>` : ''}${sub}</div></div><div class="end">${end}</div></div>`
+      `<div class="titem">${iconImg(x.i, x.name)}<div class="info"><div class="name">${name}</div>` +
+      `<div class="dev">${tag ? `<span class="tag">${storeDot(x.store)}${esc(tag)}</span>` : ''}${sub}</div></div><div class="end">${end}</div></div>`
     );
   };
   const card = (title, more, items, empty, id = '') =>
@@ -1239,7 +1462,7 @@ async function renderToday(token) {
     .join('');
 
   const rising = mix('rising', 8).map((x) =>
-    item(x, `#${x.rank} ${where(x)}`, x.gain === null ? '<span class="badge">VÀO BẢNG</span>' : `<span class="up">▲ ${x.gain}</span>`)
+    item(x, `#${x.rank} ${where(x)}`, x.gain === null ? '<span class="badge k-up">VÀO BẢNG</span>' : `<span class="up">▲ ${x.gain}</span>`)
   );
   const fresh = mix('fresh', 8).map((x) => item(x, where(x), `<b>#${x.rank}</b>`));
   const storeNew = mix('storeNew', 8).map((x) =>
@@ -1252,7 +1475,7 @@ async function renderToday(token) {
   const top = (rev?.list ?? []).slice(0, 6).map((g, i) => {
     const change = g.p === null ? null : g.p === 0 ? 'new' : g.p - (i + 1);
     const x = { name: g.n, i: g.i, store: g.m[0]?.[0], id: g.m[0]?.[1] };
-    return item(x, `<b>#${i + 1}</b> · ${esc(g.d)}`, `<b>${g.s.toFixed(1)}</b> điểm<div>${change === 'new' ? '<span class="badge">MỚI</span>' : moveHtml(change)}</div>`, { tag: '' });
+    return item(x, `<b>#${i + 1}</b> · ${esc(g.d)}`, `<b>${g.s.toFixed(1)}</b> điểm<div>${change === 'new' ? '<span class="badge k-new">MỚI</span>' : moveHtml(change)}</div>`, { tag: '' });
   });
   const watchKeys = getWatch();
 
@@ -1282,8 +1505,8 @@ async function renderToday(token) {
     rows.push(
       item(
         { name: a.n, i: a.i, id: appId, store: storeId },
-        best ? `#${best.rank} ${esc(chartName(best.ch))}, ${esc(countryName(best.c))}` : 'Hiện không có trên bảng nào',
-        best ? (best.d1 === 'new' ? '<span class="badge">MỚI</span>' : moveHtml(best.d1)) : ''
+        best ? `#${best.rank} ${esc(chartName(best.ch))}, ${countryHtml(best.c)}` : 'Hiện không có trên bảng nào',
+        best ? (best.d1 === 'new' ? '<span class="badge k-new">MỚI</span>' : moveHtml(best.d1)) : ''
       )
     );
   }
@@ -1331,7 +1554,7 @@ async function runSearch() {
     ? shown
         .map((x, i) =>
           `<a href="${esc('#' + new URLSearchParams({ store: x.s, app: x.id }))}"${i === 0 ? ' class="on"' : ''}>` +
-          `<div class="info"><div class="name">${esc(x.n)}</div><div class="dev">${esc(x.d)}</div></div><span class="tag">${esc(storeName(x.s))}</span></a>`)
+          `<div class="info"><div class="name">${esc(x.n)}</div><div class="dev">${esc(x.d)}</div></div><span class="tag">${storeDot(x.s)}${esc(storeName(x.s))}</span></a>`)
         .join('') +
       (found.length > shown.length ? `<div class="note meta">Còn ${found.length - shown.length} kết quả nữa, gõ cụ thể hơn để thu hẹp.</div>` : '')
     : '<div class="note meta">Không tìm thấy game nào. Ô này tìm trong các game đang có (hoặc vừa có) trên bảng xếp hạng và trong danh sách game mới.</div>';
@@ -1436,6 +1659,44 @@ async function main() {
     e.preventDefault();
     $('gq').focus();
   });
+
+  $('head').onclick = (e) => {
+    const th = e.target.closest('th');
+    if (th) pickSort(th);
+  };
+
+  // Nút sáng/tối: Tự động (theo máy) -> Sáng -> Tối -> Tự động.
+  const THEMES = [['', '◐ Tự động'], ['light', '☀ Sáng'], ['dark', '☾ Tối']];
+  const paintTheme = () => {
+    const t = document.documentElement.dataset.theme ?? '';
+    $('theme').textContent = (THEMES.find(([v]) => v === t) ?? THEMES[0])[1];
+  };
+  $('theme').onclick = () => {
+    const t = document.documentElement.dataset.theme ?? '';
+    const next = THEMES[(THEMES.findIndex(([v]) => v === t) + 1) % THEMES.length][0];
+    if (next) document.documentElement.dataset.theme = next;
+    else delete document.documentElement.dataset.theme;
+    try {
+      localStorage.setItem('gmt-theme', next);
+    } catch (e) {}
+    paintTheme();
+  };
+  paintTheme();
+
+  // Chiều cao thanh trên cùng, để hàng tiêu đề bảng dính ngay bên dưới nó khi cuộn.
+  const topHeight = () => {
+    const top = document.querySelector('.top');
+    const h = getComputedStyle(top).position === 'sticky' ? top.offsetHeight : 0;
+    document.documentElement.style.setProperty('--top-h', h + 'px');
+  };
+  topHeight();
+  window.addEventListener('resize', topHeight);
+
+  // Icon không tải được (link hỏng, store xoá ảnh): thay bằng ô chữ cái đầu.
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (img.tagName === 'IMG' && img.dataset.n !== undefined) img.outerHTML = placeholder(img.dataset.n);
+  }, true);
 
   window.onhashchange = () => { route(); window.scrollTo(0, 0); };
   await route();

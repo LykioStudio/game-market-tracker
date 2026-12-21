@@ -130,8 +130,17 @@ ngang) thay cho hai hàng nút; ô tìm kiếm toàn trang ở thanh trên (đ�
 `docs/data/search.json`, không kèm icon, chỉ tải khi bấm vào ô; phím `/` để nhảy
 vào); đoạn giải thích ẩn sau nút "?"; trình duyệt nhớ cửa hàng, mục, bảng, nước,
 thể loại lần trước (localStorage `gmt-prefs`); dưới 640px mỗi dòng có game thành
-một thẻ (tên cột lấy từ `data-label`). Gói 2 (đẹp hơn) và gói 3 (tính năng mới)
-chỉ mới đề xuất, chưa làm.
+một thẻ (tên cột lấy từ `data-label`).
+
+Gói 2 giao diện đã có code (2026-12-21), tất cả nằm trong `docs/index.html`, không
+tải gì từ bên ngoài: cờ nước vẽ bằng SVG (`FLAG`, vì Windows không hiện cờ emoji),
+chấm màu cửa hàng (`STORE_COLOR`), nhãn thể loại có màu theo tên (`colorOf`), huy
+hiệu chia màu theo nghĩa (`k-new`, `k-up`, `k-down`), huy chương top 3, mức tăng
+giảm từ 10 bậc được tô đậm (`BIG_MOVE`), ô chữ cái đầu khi thiếu hoặc hỏng icon,
+khung chờ khi tải, nút Tự động/Sáng/Tối (localStorage `gmt-theme`, thuộc tính
+`data-theme` trên thẻ `html`), logo và favicon SVG, hàng tiêu đề bảng dính khi cuộn
+(trên 900px) và bấm tiêu đề cột để sắp xếp (lần 3 về thứ tự gốc). Gói 3 (tính năng
+mới) chỉ mới đề xuất, chưa làm.
 
 Để thử trên dữ liệu nhiều ngày mà không đụng dữ liệu thật: sao chép `data/`,
 `crawler/config.json`, `docs/index.html` sang thư mục khác, đặt `GMT_ROOT`
