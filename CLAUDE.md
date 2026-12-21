@@ -123,6 +123,16 @@ hết. Đã chạy thật trên bản sao dữ liệu và xem trên trình duy�
 trên Actions, cần xem `apps.json` và `docs/data/new/gplay.json` phình tới
 đâu sau một hai tuần.
 
+Gói 1 giao diện đã có code (2026-12-21): trang mở đầu "Hôm nay" (`#view=today`,
+đọc `docs/data/today.json`, là đúng phần tóm tắt gửi Telegram, các mục có thêm `id`
+và `i` để bấm sang trang chi tiết); menu bên trái (dưới 1100px thành hàng cuộn
+ngang) thay cho hai hàng nút; ô tìm kiếm toàn trang ở thanh trên (đọc
+`docs/data/search.json`, không kèm icon, chỉ tải khi bấm vào ô; phím `/` để nhảy
+vào); đoạn giải thích ẩn sau nút "?"; trình duyệt nhớ cửa hàng, mục, bảng, nước,
+thể loại lần trước (localStorage `gmt-prefs`); dưới 640px mỗi dòng có game thành
+một thẻ (tên cột lấy từ `data-label`). Gói 2 (đẹp hơn) và gói 3 (tính năng mới)
+chỉ mới đề xuất, chưa làm.
+
 Để thử trên dữ liệu nhiều ngày mà không đụng dữ liệu thật: sao chép `data/`,
 `crawler/config.json`, `docs/index.html` sang thư mục khác, đặt `GMT_ROOT`
 trỏ tới đó rồi chạy `node analyze.js`. Không commit kết quả chạy Huawei trên

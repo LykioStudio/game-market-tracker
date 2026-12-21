@@ -305,17 +305,17 @@ export function analyze() {
       rising, risingBase: baseDate, soft, genres,
     });
     const name = cfg.name ?? store;
-    stores.push({ id: store, name, date, days: allDates.length, rows: rows.length, dates });
+    stores.push({ id: store, name, date, days: allDates.length, rows: rows.length, dates, storeNew: storeNew.length });
 
     const place = (appId) => {
       const p = bestPlace[appId];
-      return { name: usedApps[appId].n, url: usedApps[appId].u, country: p.country, chart: p.chart, rank: p.rank };
+      return { id: appId, i: usedApps[appId].i, name: usedApps[appId].n, url: usedApps[appId].u, country: p.country, chart: p.chart, rank: p.rank };
     };
     const offChart = (via) =>
       devNew
         .filter((x) => x[3] === via)
         .map(([appId, released]) => ({
-          name: extraApps[appId].n, url: extraApps[appId].u, developer: extraApps[appId].d, released,
+          id: appId, i: extraApps[appId].i, name: extraApps[appId].n, url: extraApps[appId].u, developer: extraApps[appId].d, released,
         }));
     // Tin Telegram: số game vừa lên store phát hiện hôm nay, và 5 game có nhiều lượt tải
     // (hoặc đánh giá) nhất trong danh sách, để không phải đọc cả nghìn game chưa ai tải.
@@ -323,8 +323,8 @@ export function analyze() {
       .filter((x) => x[7] > 0)
       .sort((a, b) => b[7] - a[7] || (b[5] || b[6]).localeCompare(a[5] || a[6]))
       .slice(0, 5)
-      .map(([appId, n, d, , , released, , , label, url]) => ({
-        name: n, developer: d, released, installs: label,
+      .map(([appId, n, d, , icon, released, , , label, url]) => ({
+        id: appId, i: icon, name: n, developer: d, released, installs: label,
         url: url || apps[`${store}:${appId}`]?.url || '',
       }));
     summary.push({
@@ -357,7 +357,7 @@ export function analyze() {
         .filter((e, i, all) => all.findIndex((o) => o.x[0] === e.x[0]) === i) // mỗi game một dòng
         .slice(0, 5)
         .map(({ x, country }) => ({
-          name: usedApps[x[0]].n, url: usedApps[x[0]].u, country, chart: x[1], rank: x[2], gain: x[3],
+          id: x[0], i: usedApps[x[0]].i, name: usedApps[x[0]].n, url: usedApps[x[0]].u, country, chart: x[1], rank: x[2], gain: x[3],
         })),
     });
     console.log(
@@ -402,6 +402,15 @@ export function analyze() {
   });
   writeJson(path.join(OUT, 'revenue.json'), { date: outputs[0]?.date ?? null, list: revenue }, false);
   console.log(`[analyze] điểm doanh thu: ${revenue.length} game`);
+
+  // Trang "Hôm nay" của dashboard dùng đúng phần tóm tắt gửi Telegram.
+  writeJson(path.join(OUT, 'today.json'), { date: outputs[0]?.date ?? null, stores: summary }, false);
+  // Ô tìm kiếm toàn trang: tên và nhà phát hành của mọi game có trang chi tiết, gộp các store.
+  // Không kèm icon để file nhỏ (khoảng 200 KB sau nén); chỉ tải khi người dùng bấm vào ô tìm kiếm.
+  const search = outputs.flatMap((o) =>
+    Object.entries({ ...o.extra, ...o.apps }).map(([appId, a]) => [o.store, appId, a.n, a.d ?? ''])
+  );
+  writeJson(path.join(OUT, 'search.json'), search, false);
 
   writeJson(path.join(OUT, 'index.json'), {
     updated: status.updated ?? new Date().toISOString(),

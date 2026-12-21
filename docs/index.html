@@ -26,9 +26,83 @@
     margin: 0; background: var(--bg); color: var(--text);
     font: 15px/1.45 system-ui, "Segoe UI", Roboto, sans-serif;
   }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
-  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 16px; }
-  h1 { font-size: 22px; margin: 0; }
+  /* Khung trang: thanh trên cùng, menu bên trái, nội dung bên phải. */
+  .top {
+    position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px);
+  }
+  .top-in { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .logo { font-size: 18px; font-weight: 700; color: var(--text); text-decoration: none; white-space: nowrap; }
+  .logo i { font-style: normal; color: var(--accent); margin-right: 6px; }
+  .gsearch { position: relative; margin-left: auto; flex: 0 1 380px; min-width: 220px; }
+  .gsearch input { width: 100%; }
+  .pop {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30; max-height: 70vh; overflow: auto;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  }
+  .pop a { display: flex; align-items: center; gap: 10px; padding: 8px 12px; color: var(--text); text-decoration: none; }
+  .pop a + a { border-top: 1px solid var(--line); }
+  .pop a.on, .pop a:hover { background: var(--hover); }
+  .pop .info { flex: 1; }
+  .pop .note { padding: 12px; }
+  .layout { max-width: 1240px; margin: 0 auto; padding: 18px 16px 48px; display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 28px; }
+  .side { position: sticky; top: 72px; align-self: start; }
+  .nlabel { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 16px 10px 4px; }
+  .ngroup:first-child .nlabel { margin-top: 0; }
+  .nitem { display: block; padding: 7px 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
+  .nitem:hover { background: var(--hover); }
+  .nitem[aria-current="page"] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  .titlebar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; }
+  .ptitle { font-size: 20px; margin: 0; }
+  .seg button:disabled { color: var(--muted); opacity: .5; cursor: not-allowed; }
+  .help { width: 32px; height: 32px; padding: 0; border-radius: 50%; font-weight: 700; }
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 12px; }
+    /* Menu thành một hàng cuộn ngang; mép phải mờ dần để thấy là còn mục phía sau. */
+    .side {
+      position: static; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+      margin: 0 -16px; padding: 0 16px 2px; mask-image: linear-gradient(to right, #000 85%, transparent);
+    }
+    .ngroup { display: contents; }
+    .nlabel { display: none; }
+    .nitem { white-space: nowrap; border: 1px solid var(--line); background: var(--card); padding: 6px 12px; border-radius: 999px; font-size: 14px; }
+  }
+  @media (max-width: 640px) {
+    .top { position: static; }
+    .gsearch { flex-basis: 100%; margin-left: 0; }
+    #stores { display: flex; width: 100%; }
+    #stores button { flex: 1; padding: 7px 6px; font-size: 14px; }
+    #today .stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+    #today .stat { padding: 10px 12px; }
+    #today .nums a { font-size: 12px; gap: 6px; }
+    #today .nums b { min-width: 2.4em; font-size: 15px; }
+  }
+
+  /* Trang "Hôm nay". */
+  .hello { margin-bottom: 14px; }
+  .hello h2 { font-size: 22px; margin: 0 0 2px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; margin-bottom: 14px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .stat h3 { font-size: 14px; margin: 0 0 8px; display: flex; justify-content: space-between; gap: 8px; }
+  .stat h3 span { font-weight: 400; font-size: 12px; color: var(--muted); }
+  .stat h3 span.err { color: var(--down); }
+  .nums { display: flex; flex-direction: column; gap: 2px; }
+  .nums a { display: flex; align-items: baseline; gap: 8px; color: var(--muted); text-decoration: none; font-size: 13px; border-radius: 6px; padding: 1px 6px; margin: 0 -6px; }
+  .nums a:hover { background: var(--hover); }
+  .nums b { min-width: 2.6em; font-size: 17px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 14px; align-items: start; }
+  .tgrid > .card, .tgrid > .card + .card { margin: 0; }
+  .thead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .thead h3 { font-size: 15px; margin: 0; }
+  .thead a { color: var(--accent); text-decoration: none; font-size: 13px; white-space: nowrap; }
+  .titem { display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
+  .titem + .titem { border-top: 1px solid var(--line); }
+  .titem img { width: 34px; height: 34px; border-radius: 8px; flex: none; background: var(--line); }
+  .titem .info { flex: 1; }
+  .titem .name a { color: var(--text); text-decoration: none; font-weight: 600; }
+  .titem .name a:hover { text-decoration: underline; }
+  .titem .end { text-align: right; white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .tag { display: inline-block; font-size: 11px; line-height: 1.5; padding: 0 6px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); margin-right: 4px; }
   h2 { font-size: 16px; margin: 0 0 10px; }
   .meta { color: var(--muted); font-size: 13px; }
   .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
@@ -56,7 +130,8 @@
   tr:last-child td { border-bottom: 0; }
   tbody tr:hover { background: var(--hover); }
   .rank { width: 48px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
-  .gcell { width: 100%; max-width: 0; }
+  .gcell { width: 100%; max-width: 0; min-width: 190px; }
+  #list > .card { overflow-x: auto; }
   .game { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .game img { width: 44px; height: 44px; border-radius: 10px; flex: none; background: var(--line); }
   .game a { color: var(--text); text-decoration: none; font-weight: 600; }
@@ -112,43 +187,76 @@
     td, th { padding-left: 8px; padding-right: 8px; }
     .note, .num { white-space: normal; font-size: 12px; }
     .game img { width: 36px; height: 36px; }
+    .controls select { flex: 1 1 40%; min-width: 0; }
+
+    /* Trên điện thoại, mỗi dòng có game thành một thẻ: dòng trên là hạng và tên game,
+       dòng dưới là các cột còn lại, mỗi ô kèm tên cột (data-label, gắn lúc vẽ bảng). */
+    #table thead { display: none; }
+    tbody tr:has(> td.gcell) {
+      display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 3px;
+      padding: 10px 12px; border-bottom: 1px solid var(--line);
+    }
+    tbody tr:has(> td.gcell):last-child { border-bottom: 0; }
+    tbody tr:has(> td.gcell) > td { border: 0; padding: 0; width: auto; text-align: left; font-size: 12px; white-space: nowrap; }
+    tbody tr:has(> td.gcell) > td:empty { display: none; }
+    tbody tr:has(> td.gcell) > td.rank { width: 24px; text-align: right; font-size: 15px; }
+    tbody tr:has(> td.gcell) > td.gcell { flex: 1 1 calc(100% - 40px); max-width: none; min-width: 0; font-size: 15px; }
+    tbody tr:has(> td.gcell) > td.gcell:first-child { flex-basis: 100%; }
+    tbody tr:has(> td.gcell) > td.genre { display: block; color: var(--muted); }
+    tbody tr:has(> td.gcell) > td:not(.rank):not(.gcell)[data-label]::before { content: attr(data-label) ' '; color: var(--muted); font-weight: 400; }
+    tbody tr:has(> td.gcell) > td.genre::before { content: none !important; }
+    td.rank + td.gcell + td { margin-left: 82px; }
+    td.gcell:first-child + td { margin-left: 48px; }
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>Game Market Tracker</h1>
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="#view=today"><i>▲</i>Game Market Tracker</a>
     <span class="meta" id="updated">Đang tải dữ liệu…</span>
-  </header>
-
-  <div id="list">
-    <div class="controls">
-      <div class="seg" id="stores" role="group" aria-label="Cửa hàng"></div>
-      <div class="seg" id="views" role="group" aria-label="Chế độ xem"></div>
-    </div>
-    <div class="controls">
-      <div class="seg" id="charts" role="group" aria-label="Bảng xếp hạng"></div>
-      <select id="country" aria-label="Quốc gia"></select>
-      <select id="genre" aria-label="Thể loại"></select>
-      <select id="traction" aria-label="Lọc theo lượt tải" hidden></select>
-      <select id="order" aria-label="Sắp xếp" hidden></select>
-      <input type="search" id="q" placeholder="Tìm tên game hoặc nhà phát hành" aria-label="Tìm kiếm">
-      <span class="count" id="count"></span>
-    </div>
-    <p class="hint" id="hint" hidden></p>
-    <div class="card">
-      <table>
-        <thead id="head"></thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <div class="empty" id="empty" hidden></div>
+    <div class="gsearch">
+      <input type="search" id="gq" placeholder="Tìm game trên mọi cửa hàng" aria-label="Tìm game trên mọi cửa hàng" autocomplete="off">
+      <div class="pop" id="gres" hidden></div>
     </div>
   </div>
+</header>
 
-  <div id="detail" hidden></div>
+<div class="layout">
+  <nav class="side" id="nav" aria-label="Các mục"></nav>
 
-  <div class="status" id="status"></div>
+  <main>
+    <div id="today" hidden></div>
+
+    <div id="list" hidden>
+      <div class="titlebar">
+        <h2 class="ptitle" id="ptitle"></h2>
+        <div class="seg" id="stores" role="group" aria-label="Cửa hàng"></div>
+      </div>
+      <div class="controls">
+        <div class="seg" id="charts" role="group" aria-label="Bảng xếp hạng"></div>
+        <select id="country" aria-label="Quốc gia"></select>
+        <select id="genre" aria-label="Thể loại"></select>
+        <select id="traction" aria-label="Lọc theo lượt tải" hidden></select>
+        <select id="order" aria-label="Sắp xếp" hidden></select>
+        <input type="search" id="q" placeholder="Lọc trong bảng này" aria-label="Lọc trong bảng này">
+        <span class="count" id="count"></span>
+        <button type="button" class="btn help" id="help" aria-expanded="false" title="Giải thích mục này" hidden>?</button>
+      </div>
+      <p class="hint" id="hint" hidden></p>
+      <div class="card">
+        <table id="table">
+          <thead id="head"></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden></div>
+      </div>
+    </div>
+
+    <div id="detail" hidden></div>
+
+    <div class="status" id="status"></div>
+  </main>
 </div>
 
 <script>
@@ -218,9 +326,112 @@ function fmtTime(iso) {
   return new Date(iso).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 }
 
+// Lựa chọn lần trước (cửa hàng, mục, bảng, nước, thể loại), lưu trong trình duyệt để lần sau mở lại vẫn giữ.
+const PREF_KEY = 'gmt-prefs';
+const HELP_KEY = 'gmt-help';
+let prefs = {};
+try {
+  prefs = JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}') ?? {};
+} catch (e) {
+  prefs = {};
+}
+function savePrefs() {
+  prefs = { store: state.store, view: state.view, chart: state.chart, country: state.country, genre: state.genre ?? '' };
+  try {
+    localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+  } catch (e) {}
+}
+let helpOpen = false;
+try {
+  helpOpen = localStorage.getItem(HELP_KEY) === '1';
+} catch (e) {}
+
+// Trang đang mở trước trang chi tiết, để nút "Quay lại" về đúng chỗ (Hôm nay, bảng xếp hạng…).
+let lastList = '';
+
+// Mục "Vừa lên store" chỉ có ở store có danh sách app mới (Google Play, App Store).
+const hasView = (storeId, view) => {
+  if (view !== 'store') return true;
+  const s = index.stores.find((x) => x.id === storeId);
+  return s?.storeNew !== undefined ? s.storeNew > 0 : storeId === 'gplay' || storeId === 'ios';
+};
+
+// Đường dẫn tới một mục theo cửa hàng, giữ cửa hàng, bảng, nước, thể loại đã chọn lần trước.
+function viewHref(view, storeId) {
+  const prefer = storeId ?? (state.store && state.store !== ALL ? state.store : prefs.store);
+  const store = [prefer, ...index.stores.map((s) => s.id)].find((s) => index.stores.some((x) => x.id === s) && hasView(s, view));
+  const p = new URLSearchParams({ store, view });
+  for (const k of ['chart', 'country', 'genre']) {
+    const v = state.store === store ? state[k] : prefs.store === store ? prefs[k] : k === 'country' ? prefs.country : '';
+    if (v) p.set(k, v);
+  }
+  return '#' + p;
+}
+
+function renderNav() {
+  const current = state.page === 'today' ? 'today' : state.store === ALL ? state.view : state.view;
+  const item = (id, label, href) =>
+    `<a class="nitem" href="${esc(href)}"${id === current ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
+  const latest = reports[0];
+  $('nav').innerHTML =
+    '<div class="ngroup"><div class="nlabel">Tổng quan</div>' +
+    item('today', 'Hôm nay', '#view=today') +
+    item('revenue', ALL_VIEW.revenue, `#store=${ALL}&view=revenue`) +
+    item('watch', ALL_VIEW.watch, `#store=${ALL}&view=watch`) +
+    (latest ? item('report', 'Báo cáo tuần ↗', `reports/${latest.file}`) : '') +
+    '</div><div class="ngroup"><div class="nlabel">Theo cửa hàng</div>' +
+    Object.entries(VIEW).map(([v, label]) => item(v, label, viewHref(v))).join('') +
+    '</div>';
+  // Điện thoại: menu là một hàng cuộn ngang, kéo mục đang mở vào tầm nhìn.
+  const nav = $('nav');
+  const on = nav.querySelector('[aria-current]');
+  if (on && nav.scrollWidth > nav.clientWidth) {
+    nav.scrollLeft = Math.max(0, on.offsetLeft - nav.offsetLeft - nav.clientWidth / 2 + on.offsetWidth / 2);
+  }
+}
+
+// Chỉ hiện một trong ba phần: trang Hôm nay, danh sách, trang chi tiết.
+function show(which) {
+  for (const id of ['today', 'list', 'detail']) $(id).hidden = id !== which;
+}
+
+// Đoạn giải thích của từng mục: ẩn sau nút "?", bấm mới hiện; nhớ lần trước đang mở hay đóng.
+function setHint(content, isHtml = false) {
+  if (isHtml) $('hint').innerHTML = content;
+  else $('hint').textContent = content;
+  $('help').hidden = !content;
+  $('hint').hidden = !content || !helpOpen;
+  $('help').setAttribute('aria-expanded', String(helpOpen));
+  $('help').classList.toggle('on', helpOpen);
+}
+
+// Gắn tên cột vào từng ô, để bản điện thoại (mỗi dòng một thẻ) ghi được "Hôm qua ▲ 3".
+function labelCells() {
+  const names = [...$('head').querySelectorAll('th')].map((th) => th.textContent.trim());
+  for (const tr of $('rows').children) {
+    [...tr.children].forEach((td, i) => {
+      if (names[i] && !td.classList.contains('gcell') && !td.classList.contains('rank')) td.dataset.label = names[i];
+    });
+  }
+}
+
+// Hạng tốt nhất hiện tại của một game trên mọi nước và mọi bảng của một store.
+function bestPlace(d, appId) {
+  let best = null;
+  for (const c of d.countries) {
+    for (const ch of d.charts) {
+      const list = d.ranks[c]?.[ch] ?? [];
+      const i = list.findIndex((x) => x[0] === appId);
+      if (i !== -1 && (!best || i + 1 < best.rank)) best = { rank: i + 1, c, ch, d1: list[i][1] };
+    }
+  }
+  return best;
+}
+
 function segment(el, items, current, onPick) {
   el.innerHTML = items
-    .map(([id, label]) => `<button type="button" data-id="${esc(id)}" aria-pressed="${id === current}">${esc(label)}</button>`)
+    .map(([id, label, off]) =>
+      `<button type="button" data-id="${esc(id)}" aria-pressed="${id === current}"${off ? ` disabled title="${esc(off)}"` : ''}>${esc(label)}</button>`)
     .join('');
   el.onclick = (e) => {
     const b = e.target.closest('button');
@@ -266,20 +477,26 @@ async function route() {
   // Người dùng bấm chuyển tab nhanh: chỉ lượt điều hướng mới nhất được vẽ, lượt cũ tải xong thì bỏ.
   const token = ++routeToken;
   const next = readHash();
+  reports = await reportsPromise;
+  if (token !== routeToken) return;
+  // Mở web lần đầu (không có gì sau dấu #) hoặc bấm "Hôm nay": trang tóm tắt.
+  if (!next.store && !next.app) return renderToday(token);
   if (next.store === ALL) {
     const revenue = await loadStore('revenue');
-    const list = await reportsPromise;
     if (token !== routeToken) return;
     data = revenue;
-    reports = list;
     state = { store: ALL, view: ALL_VIEW[next.view] ? next.view : 'revenue' };
     history.replaceState(null, '', `#store=${ALL}&view=${state.view}`);
-    $('list').hidden = false;
-    $('detail').hidden = true;
+    lastList = location.hash;
+    show('list');
+    renderNav();
     renderAll();
     return;
   }
+  if (!index.stores.some((s) => s.id === next.store)) next.store = prefs.store ?? index.stores[0].id;
   if (!index.stores.some((s) => s.id === next.store)) next.store = index.stores[0].id;
+  // Đường dẫn thiếu bảng, nước, thể loại (ví dụ từ trang Hôm nay) thì dùng lựa chọn lần trước.
+  for (const k of ['view', 'chart', 'country', 'genre']) if (next[k] === undefined && prefs[k]) next[k] = prefs[k];
   const loaded = await loadStore(next.store);
   if (token !== routeToken) return;
   data = loaded;
@@ -311,27 +528,30 @@ function set(over) {
 
 function render() {
   history.replaceState(null, '', hashFor({}));
-  $('list').hidden = !!state.app;
-  $('detail').hidden = !state.app;
+  savePrefs();
+  show(state.app ? 'detail' : 'list');
+  renderNav();
   if (state.app) renderDetail();
-  else renderList();
+  else {
+    lastList = location.hash;
+    renderList();
+  }
 }
 
 function storeTabs() {
-  segment($('stores'), [...index.stores.map((s) => [s.id, s.name]), [ALL, 'Tổng hợp']], state.store, (id) => {
-    location.hash = id === ALL ? '#store=' + ALL : hashFor({ store: id, app: '' });
+  $('stores').hidden = false;
+  const items = index.stores.map((s) => [s.id, s.name, hasView(s.id, state.view) ? '' : `${s.name} không có mục này`]);
+  segment($('stores'), items, state.store, (id) => {
+    location.hash = hashFor({ store: id, app: '' });
   });
 }
 
 // Tab tổng hợp: điểm doanh thu ước tính, gộp Android và iOS.
 function renderAll() {
-  storeTabs();
+  $('stores').hidden = true;
+  $('ptitle').textContent = ALL_VIEW[state.view];
   for (const id of ['charts', 'country', 'genre', 'traction', 'order']) $(id).hidden = true;
-  $('views').hidden = false;
-  segment($('views'), Object.entries(ALL_VIEW), state.view, (v) => {
-    location.hash = `#store=${ALL}&view=${v}`;
-  });
-  $('q').placeholder = 'Tìm tên game';
+  $('q').placeholder = 'Lọc theo tên game';
   if (state.view === 'watch') return renderWatch();
   $('rows').onclick = null;
   const q = $('q').value.trim().toLowerCase();
@@ -354,12 +574,14 @@ function renderAll() {
     '<tr><th class="rank">#</th><th>Game</th><th class="genre">Thể loại</th><th class="num">Điểm</th>' +
     '<th class="num">Android</th><th class="num">iOS</th><th class="delta">7 ngày</th></tr>';
   $('rows').innerHTML = html.join('');
+  labelCells();
   const latest = reports[0];
-  $('hint').innerHTML =
+  setHint(
     'Điểm doanh thu ước tính: cộng thứ hạng trên bảng Doanh thu của Google Play và App Store ở mọi nước, ' +
-    'nước có thị trường lớn tính nặng hơn. Game đứng đầu là 100 điểm. Đây là điểm so sánh tương đối, không phải số tiền.' +
-    (latest ? ` <a class="back" href="reports/${esc(latest.file)}">Báo cáo tuần mới nhất (${dmy(latest.date)})</a>` : '');
-  $('hint').hidden = false;
+      'nước có thị trường lớn tính nặng hơn. Game đứng đầu là 100 điểm. Đây là điểm so sánh tương đối, không phải số tiền.' +
+      (latest ? ` <a class="back" href="reports/${esc(latest.file)}">Báo cáo tuần mới nhất (${dmy(latest.date)})</a>` : ''),
+    true
+  );
   $('count').textContent = `${html.length}/${data.list.length} game`;
   $('empty').hidden = html.length > 0;
   $('empty').textContent = 'Không có game nào khớp bộ lọc.';
@@ -377,16 +599,7 @@ async function renderWatch() {
     const store = index.stores.find((s) => s.id === storeId);
     const d = store ? await loadStore(storeId).catch(() => null) : null;
     const a = d?.apps[appId];
-    let best = null;
-    if (a) {
-      for (const c of d.countries) {
-        for (const ch of d.charts) {
-          const list = d.ranks[c]?.[ch] ?? [];
-          const i = list.findIndex((x) => x[0] === appId);
-          if (i !== -1 && (!best || i + 1 < best.rank)) best = { rank: i + 1, c, ch, d1: list[i][1] };
-        }
-      }
-    }
+    const best = a ? bestPlace(d, appId) : null;
     const name = a?.n ?? appId;
     if (q && !name.toLowerCase().includes(q)) continue;
     const icon = safeUrl(a?.i ?? '');
@@ -409,9 +622,10 @@ async function renderWatch() {
     toggleWatch(b.dataset.unwatch);
     renderWatch();
   };
-  $('hint').textContent =
-    'Game bạn đã bấm "Theo dõi" ở trang chi tiết. Danh sách này lưu trong trình duyệt bạn đang dùng, nên máy khác hoặc trình duyệt khác sẽ không thấy.';
-  $('hint').hidden = false;
+  labelCells();
+  setHint(
+    'Game bạn đã bấm "Theo dõi" ở trang chi tiết. Danh sách này lưu trong trình duyệt bạn đang dùng, nên máy khác hoặc trình duyệt khác sẽ không thấy.'
+  );
   $('count').textContent = keys.length ? `${html.length}/${keys.length} game` : '';
   $('empty').hidden = html.length > 0;
   $('empty').textContent = keys.length
@@ -421,10 +635,8 @@ async function renderWatch() {
 
 function renderList() {
   storeTabs();
-  for (const id of ['views', 'country', 'genre']) $(id).hidden = false;
-  // Tab "Vừa lên store" chỉ có ở store có danh sách app mới (Google Play, App Store).
-  const views = Object.entries(VIEW).filter(([v]) => v !== 'store' || data.storeNewCount);
-  segment($('views'), views, state.view, (v) => set({ view: v }));
+  $('ptitle').textContent = VIEW[state.view];
+  for (const id of ['country', 'genre']) $(id).hidden = false;
   // Chỉ hiện những bảng mà nước đang chọn có dữ liệu.
   const avail = data.charts.filter((c) => data.ranks[state.country]?.[c]);
   if (avail.length && !avail.includes(state.chart)) state.chart = avail[0];
@@ -434,7 +646,7 @@ function renderList() {
   $('traction').hidden = $('order').hidden = state.view !== 'store';
   $('genre').hidden = state.view === 'genres';
   $('q').placeholder =
-    state.view === 'genres' ? 'Tìm thể loại' : state.view === 'publishers' ? 'Tìm nhà phát hành' : 'Tìm tên game hoặc nhà phát hành';
+    state.view === 'genres' ? 'Lọc thể loại' : state.view === 'publishers' ? 'Lọc nhà phát hành' : 'Lọc theo tên game hoặc nhà phát hành';
 
   const q = $('q').value.trim().toLowerCase();
   const keep = (id) => {
@@ -695,8 +907,8 @@ function renderList() {
     set({ view: 'ranks' });
   };
   if (state.view === 'ranks') drawSparks();
-  $('hint').textContent = hint;
-  $('hint').hidden = !hint;
+  labelCells();
+  setHint(hint);
   const unit = state.view === 'genres' ? 'thể loại' : state.view === 'publishers' ? 'nhà phát hành' : 'game';
   $('count').textContent = countText ?? (total ? `${html.length}/${total} ${unit}` : '');
   $('empty').hidden = html.length > 0;
@@ -798,7 +1010,7 @@ function renderDetail() {
     .join('');
 
   $('detail').innerHTML =
-    `<div class="controls"><a class="back" href="${esc(hashFor({ app: '' }))}">← Quay lại danh sách</a>` +
+    `<div class="controls"><a class="back" href="${esc(lastList || hashFor({ app: '' }))}">← Quay lại${lastList === '#view=today' ? ' trang Hôm nay' : ' danh sách'}</a>` +
     `<button type="button" class="btn${watching ? ' on' : ''}" id="watch" style="margin-left:auto">${watching ? '★ Đang theo dõi' : '☆ Theo dõi'}</button></div>` +
     '<div class="card pad"><div class="hero">' +
     (icon ? `<img src="${esc(icon)}" alt="" referrerpolicy="no-referrer">` : '<img alt="">') +
@@ -830,13 +1042,7 @@ async function drawOthers(id, links) {
     const other = await loadStore(storeId).catch(() => null);
     const app = other?.apps[otherId];
     if (!app) continue;
-    let best = null;
-    for (const c of other.countries) {
-      for (const ch of other.charts) {
-        const i = (other.ranks[c]?.[ch] ?? []).findIndex((x) => x[0] === otherId);
-        if (i !== -1 && (!best || i + 1 < best.rank)) best = { rank: i + 1, c, ch };
-      }
-    }
+    const best = bestPlace(other, otherId);
     const name = index.stores.find((s) => s.id === storeId)?.name ?? storeId;
     const href = '#' + new URLSearchParams({ store: storeId, app: otherId });
     rows.push(
@@ -965,6 +1171,177 @@ async function drawHistory(id, store) {
   };
 }
 
+const storeName = (id) => index.stores.find((s) => s.id === id)?.name ?? id;
+const iconImg = (u) => {
+  const url = safeUrl(u ?? '');
+  return url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<img alt="">';
+};
+const moveHtml = (v) =>
+  typeof v !== 'number' || v === 0 ? '<span class="flat">–</span>' : v > 0 ? `<span class="up">▲ ${v}</span>` : `<span class="down">▼ ${-v}</span>`;
+
+// Trang "Hôm nay": tóm tắt của lượt chạy mới nhất (cùng nội dung với tin Telegram), mỗi khối bấm
+// "Xem tất cả" để sang đúng mục.
+async function renderToday(token) {
+  const [t, rev] = await Promise.all([loadStore('today').catch(() => null), loadStore('revenue').catch(() => null)]);
+  if (token !== routeToken) return;
+  state = { page: 'today' };
+  lastList = '#view=today';
+  if (location.hash !== lastList) history.replaceState(null, '', lastList);
+  show('today');
+  renderNav();
+  if (!t?.stores?.length) {
+    $('today').innerHTML =
+      '<div class="hello"><h2>Hôm nay</h2></div><div class="card"><div class="empty">Trang tóm tắt sẽ có sau lượt chạy tự động tiếp theo. ' +
+      `Trong lúc chờ, bạn xem <a class="back" href="${esc(viewHref('ranks'))}">bảng xếp hạng</a>.</div></div>`;
+    return;
+  }
+
+  const where = (x) => `${esc(chartName(x.chart))}, ${esc(countryName(x.country))}`;
+  // Xen kẽ các store để store nào cũng có mặt trong danh sách ngắn.
+  const mix = (key, max) => {
+    const lists = t.stores.map((s) => (s[key] ?? []).map((x) => ({ ...x, store: s.id })));
+    const out = [];
+    for (let i = 0; out.length < max && lists.some((l) => l[i]); i++) {
+      for (const l of lists) if (l[i] && out.length < max) out.push(l[i]);
+    }
+    return out;
+  };
+  const item = (x, sub, end, { external = false, tag = storeName(x.store) } = {}) => {
+    const href = external ? safeUrl(x.url ?? '') : x.id && x.store ? '#' + new URLSearchParams({ store: x.store, app: x.id }) : '';
+    const name = href
+      ? `<a href="${esc(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${esc(x.name)}${external ? ' ↗' : ''}</a>`
+      : esc(x.name);
+    return (
+      `<div class="titem">${iconImg(x.i)}<div class="info"><div class="name">${name}</div>` +
+      `<div class="dev">${tag ? `<span class="tag">${esc(tag)}</span>` : ''}${sub}</div></div><div class="end">${end}</div></div>`
+    );
+  };
+  const card = (title, more, items, empty, id = '') =>
+    `<div class="card"${id ? ` id="${id}"` : ''}><div class="thead"><h3>${title}</h3>${more ? `<a href="${esc(more)}">Xem tất cả →</a>` : ''}</div>` +
+    (items.length ? items.join('') : `<div class="empty">${empty}</div>`) +
+    '</div>';
+
+  const stats = t.stores
+    .map((s) => {
+      const st = index.status?.[s.id]?.status;
+      const bad = st && st !== 'ok';
+      const old = s.date !== t.date;
+      const note = bad ? STATUS[st] ?? st : old ? `dữ liệu ngày ${dm(s.date)}` : 'chạy tốt';
+      const third = s.storeNewCount
+        ? `<a href="${esc(viewHref('store', s.id))}"><b>${s.storeNewToday ?? 0}</b>lên store hôm nay</a>`
+        : `<a href="${esc(viewHref('ranks', s.id))}"><b>${s.games}</b>game trên bảng</a>`;
+      return (
+        `<div class="stat"><h3>${esc(s.name)}<span${bad || old ? ' class="err"' : ''}>${esc(note)}</span></h3><div class="nums">` +
+        `<a href="${esc(viewHref('rising', s.id))}"><b>${s.risingCount}</b>đang nổi</a>` +
+        `<a href="${esc(viewHref('fresh', s.id))}"><b>${s.freshCount}</b>game mới</a>${third}</div></div>`
+      );
+    })
+    .join('');
+
+  const rising = mix('rising', 8).map((x) =>
+    item(x, `#${x.rank} ${where(x)}`, x.gain === null ? '<span class="badge">VÀO BẢNG</span>' : `<span class="up">▲ ${x.gain}</span>`)
+  );
+  const fresh = mix('fresh', 8).map((x) => item(x, where(x), `<b>#${x.rank}</b>`));
+  const storeNew = mix('storeNew', 8).map((x) =>
+    item(x, `${x.released ? 'Phát hành ' + dm(x.released) + ' · ' : ''}${esc(x.developer ?? '')}`, x.installs ? `${esc(x.installs)}<div class="meta">lượt tải</div>` : '', { external: true })
+  );
+  const upcoming = mix('upcoming', 6).map((x) =>
+    item(x, esc(x.developer ?? ''), x.released ? `dự kiến ${dm(x.released)}` : '<span class="meta">đang đặt trước</span>')
+  );
+  const devNew = mix('devNew', 6).map((x) => item(x, esc(x.developer ?? ''), x.released ? dm(x.released) : ''));
+  const top = (rev?.list ?? []).slice(0, 6).map((g, i) => {
+    const change = g.p === null ? null : g.p === 0 ? 'new' : g.p - (i + 1);
+    const x = { name: g.n, i: g.i, store: g.m[0]?.[0], id: g.m[0]?.[1] };
+    return item(x, `<b>#${i + 1}</b> · ${esc(g.d)}`, `<b>${g.s.toFixed(1)}</b> điểm<div>${change === 'new' ? '<span class="badge">MỚI</span>' : moveHtml(change)}</div>`, { tag: '' });
+  });
+  const watchKeys = getWatch();
+
+  $('today').innerHTML =
+    `<div class="hello"><h2>Hôm nay, ${dmy(t.date)}</h2><div class="meta">Tóm tắt từ lượt lấy dữ liệu lúc ${esc(fmtTime(index.updated))}. ` +
+    'Bấm tên game để xem biểu đồ hạng, bấm "Xem tất cả" để mở cả danh sách.</div></div>' +
+    `<div class="stats">${stats}</div><div class="tgrid">` +
+    card('Đang nổi', viewHref('rising'), rising, 'Chưa có game nào tăng mạnh.') +
+    card('Game mới vào bảng xếp hạng', viewHref('fresh'), fresh, 'Hôm nay chưa có game mới vào bảng.') +
+    card('Đang theo dõi', `#store=${ALL}&view=watch`, [], watchKeys.length ? 'Đang tải…' : 'Chưa theo dõi game nào. Mở trang chi tiết của một game rồi bấm "☆ Theo dõi".', 'twatch') +
+    card('Top doanh thu (Android + iOS)', `#store=${ALL}&view=revenue`, top, 'Chưa có dữ liệu doanh thu.') +
+    (storeNew.length ? card('Vừa lên store, nhiều lượt tải nhất', viewHref('store'), storeNew, '') : '') +
+    (upcoming.length ? card('Sắp ra mắt', viewHref('fresh'), upcoming, '') : '') +
+    (devNew.length ? card('Nhà phát hành đang theo dõi vừa ra game', viewHref('fresh'), devNew, '') : '') +
+    '</div>';
+
+  if (!watchKeys.length) return;
+  const rows = [];
+  for (const key of watchKeys.slice(0, 8)) {
+    const cut = key.indexOf(':');
+    const storeId = key.slice(0, cut);
+    const appId = key.slice(cut + 1);
+    const d = index.stores.some((s) => s.id === storeId) ? await loadStore(storeId).catch(() => null) : null;
+    const a = d?.apps[appId];
+    if (!a) continue;
+    const best = bestPlace(d, appId);
+    rows.push(
+      item(
+        { name: a.n, i: a.i, id: appId, store: storeId },
+        best ? `#${best.rank} ${esc(chartName(best.ch))}, ${esc(countryName(best.c))}` : 'Hiện không có trên bảng nào',
+        best ? (best.d1 === 'new' ? '<span class="badge">MỚI</span>' : moveHtml(best.d1)) : ''
+      )
+    );
+  }
+  if (state.page !== 'today' || !$('twatch')) return;
+  $('twatch').outerHTML = card(
+    `Đang theo dõi${watchKeys.length > 8 ? ` (${watchKeys.length})` : ''}`,
+    `#store=${ALL}&view=watch`,
+    rows,
+    'Không tải được các game đang theo dõi.',
+    'twatch'
+  );
+}
+
+// Ô tìm kiếm ở thanh trên cùng: tìm trên mọi cửa hàng, gõ không dấu vẫn ra.
+let searchList = null;
+let searchPick = 0;
+const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+function loadSearch() {
+  searchList ??= fetch('data/search.json')
+    .then((r) => (r.ok ? r.json() : []))
+    .catch(() => [])
+    .then((list) => list.map(([s, id, n, d]) => ({ s, id, n, d, fn: fold(n), fd: fold(d) })));
+  return searchList;
+}
+async function runSearch() {
+  const q = fold($('gq').value.trim());
+  const box = $('gres');
+  if (q.length < 2) {
+    box.hidden = true;
+    return;
+  }
+  const list = await loadSearch();
+  if (fold($('gq').value.trim()) !== q) return; // người dùng đã gõ tiếp
+  // Tên bắt đầu bằng từ khoá đứng trước, rồi tên có chứa, cuối cùng là trùng tên nhà phát hành.
+  const starts = [], has = [], dev = [];
+  for (const x of list) {
+    if (x.fn.startsWith(q)) starts.push(x);
+    else if (x.fn.includes(q)) has.push(x);
+    else if (x.fd.includes(q)) dev.push(x);
+  }
+  const found = [...starts, ...has, ...dev];
+  const shown = found.slice(0, 30);
+  searchPick = 0;
+  box.innerHTML = shown.length
+    ? shown
+        .map((x, i) =>
+          `<a href="${esc('#' + new URLSearchParams({ store: x.s, app: x.id }))}"${i === 0 ? ' class="on"' : ''}>` +
+          `<div class="info"><div class="name">${esc(x.n)}</div><div class="dev">${esc(x.d)}</div></div><span class="tag">${esc(storeName(x.s))}</span></a>`)
+        .join('') +
+      (found.length > shown.length ? `<div class="note meta">Còn ${found.length - shown.length} kết quả nữa, gõ cụ thể hơn để thu hẹp.</div>` : '')
+    : '<div class="note meta">Không tìm thấy game nào. Ô này tìm trong các game đang có (hoặc vừa có) trên bảng xếp hạng và trong danh sách game mới.</div>';
+  box.hidden = false;
+}
+function closeSearch(clear) {
+  $('gres').hidden = true;
+  if (clear) $('gq').value = '';
+}
+
 async function main() {
   try {
     index = await fetch('data/index.json', { cache: 'no-cache' }).then((r) => {
@@ -1008,6 +1385,58 @@ async function main() {
     storeLimit = STORE_PAGE;
     renderList();
   };
+  $('help').onclick = () => {
+    helpOpen = !helpOpen;
+    try {
+      localStorage.setItem(HELP_KEY, helpOpen ? '1' : '0');
+    } catch (e) {}
+    $('hint').hidden = !helpOpen;
+    $('help').setAttribute('aria-expanded', String(helpOpen));
+    $('help').classList.toggle('on', helpOpen);
+  };
+
+  let searchTimer = 0;
+  $('gq').onfocus = () => {
+    loadSearch();
+    runSearch();
+  };
+  $('gq').oninput = () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(runSearch, 120);
+  };
+  $('gq').onkeydown = (e) => {
+    if (e.key === 'Escape') {
+      closeSearch(false);
+      $('gq').blur();
+      return;
+    }
+    const links = [...$('gres').querySelectorAll('a')];
+    if ($('gres').hidden || !links.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      searchPick = (searchPick + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
+      links.forEach((a, i) => a.classList.toggle('on', i === searchPick));
+      links[searchPick].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      links[searchPick].click();
+    }
+  };
+  $('gres').onclick = (e) => {
+    if (!e.target.closest('a')) return;
+    closeSearch(true);
+    $('gq').blur();
+  };
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.gsearch')) closeSearch(false);
+  });
+  // Phím "/" ở bất kỳ đâu (trừ khi đang gõ) để nhảy vào ô tìm kiếm.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.target.closest('input, select, textarea')) return;
+    e.preventDefault();
+    $('gq').focus();
+  });
+
   window.onhashchange = () => { route(); window.scrollTo(0, 0); };
   await route();
 }
