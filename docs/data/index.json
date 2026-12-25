@@ -1,12 +1,12 @@
 {
-  "updated": "2026-12-24T23:53:40.331Z",
+  "updated": "2026-12-25T15:10:31.690Z",
   "stores": [
     {
       "id": "gplay",
       "name": "Google Play",
       "date": "2026-12-25",
       "days": 28,
-      "rows": 6252,
+      "rows": 6343,
       "dates": [
         "2026-11-28",
         "2026-11-29",
@@ -37,14 +37,14 @@
         "2026-12-24",
         "2026-12-25"
       ],
-      "storeNew": 7639
+      "storeNew": 7634
     },
     {
       "id": "ios",
       "name": "App Store",
       "date": "2026-12-25",
       "days": 28,
-      "rows": 3887,
+      "rows": 3888,
       "dates": [
         "2026-11-28",
         "2026-11-29",
@@ -75,7 +75,7 @@
         "2026-12-24",
         "2026-12-25"
       ],
-      "storeNew": 1445
+      "storeNew": 1576
     },
     {
       "id": "taptap",
@@ -136,39 +136,39 @@
   ],
   "status": {
     "gplay": {
-      "last_run": "2026-12-24T23:28:40.164Z",
-      "rows": 6252,
+      "last_run": "2026-12-25T14:49:02.780Z",
+      "rows": 6343,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-12-24T23:28:40.164Z",
-      "genre_rows": 6481
+      "last_success": "2026-12-25T14:49:02.780Z",
+      "genre_rows": 6505
     },
     "ios": {
-      "last_run": "2026-12-24T23:39:42.757Z",
-      "rows": 3887,
+      "last_run": "2026-12-25T14:58:49.208Z",
+      "rows": 3888,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-12-24T23:39:42.757Z",
+      "last_success": "2026-12-25T14:58:49.208Z",
       "genre_rows": 6338
     },
     "taptap": {
-      "last_run": "2026-12-24T23:44:32.637Z",
+      "last_run": "2026-12-25T15:03:24.415Z",
       "rows": 1256,
       "errors": [],
       "status": "ok",
       "fail_streak": 0,
-      "last_success": "2026-12-24T23:44:32.637Z"
+      "last_success": "2026-12-25T15:03:24.415Z"
     },
     "huawei": {
-      "last_run": "2026-12-24T23:48:38.765Z",
+      "last_run": "2026-12-25T15:07:44.972Z",
       "rows": 0,
       "errors": [
         "ww/top: bảng rỗng"
       ],
       "status": "error",
-      "fail_streak": 16,
+      "fail_streak": 17,
       "last_success": "2026-12-17T01:15:51.998Z"
     }
   }
