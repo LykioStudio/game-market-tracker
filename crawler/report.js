@@ -9,6 +9,7 @@ const REPORTS = path.join(ROOT, 'docs', 'reports');
 const COUNTRY = {
   us: 'Mỹ', jp: 'Nhật Bản', kr: 'Hàn Quốc', tw: 'Đài Loan', cn: 'Trung Quốc', de: 'Đức', gb: 'Anh',
   fr: 'Pháp', br: 'Brazil', in: 'Ấn Độ', id: 'Indonesia', th: 'Thái Lan', vn: 'Việt Nam', ww: 'Quốc tế',
+  ca: 'Canada', au: 'Úc', mx: 'Mexico', es: 'Tây Ban Nha', it: 'Ý', tr: 'Thổ Nhĩ Kỳ', sa: 'Ả Rập Xê Út', ph: 'Philippines', my: 'Malaysia',
 };
 const CHART = {
   free: 'Miễn phí', paid: 'Trả phí', grossing: 'Doanh thu', hot: 'Hot', pop: 'Chơi nhiều', new: 'Mới ra',

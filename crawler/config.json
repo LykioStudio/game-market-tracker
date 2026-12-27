@@ -10,13 +10,14 @@
   },
   "revenueWeights": {
     "us": 1.0, "cn": 0.9, "jp": 0.55, "kr": 0.25, "de": 0.14, "gb": 0.13, "tw": 0.12, "fr": 0.09,
-    "br": 0.05, "in": 0.04, "id": 0.04, "th": 0.04, "vn": 0.03, "default": 0.03
+    "br": 0.05, "in": 0.04, "id": 0.04, "th": 0.04, "vn": 0.03,
+    "ca": 0.1, "au": 0.1, "it": 0.05, "mx": 0.05, "sa": 0.05, "es": 0.04, "tr": 0.04, "my": 0.03, "ph": 0.02, "default": 0.03
   },
   "sources": {
     "gplay": {
       "enabled": true,
       "name": "Google Play",
-      "countries": ["us", "jp", "kr", "tw", "de", "gb", "fr", "br", "in", "id", "th", "vn"],
+      "countries": ["us", "jp", "kr", "tw", "de", "gb", "fr", "br", "in", "id", "th", "vn", "ca", "au", "mx", "es", "it", "tr", "sa", "ph", "my"],
       "charts": ["free", "paid", "grossing"],
       "limit": 200,
       "lang": "en",
@@ -32,7 +33,7 @@
     "ios": {
       "enabled": true,
       "name": "App Store",
-      "countries": ["us", "jp", "kr", "tw", "de", "gb", "fr", "br", "in", "id", "th", "vn", "cn"],
+      "countries": ["us", "jp", "kr", "tw", "de", "gb", "fr", "br", "in", "id", "th", "vn", "cn", "ca", "au", "mx", "es", "it", "tr", "sa", "ph", "my"],
       "charts": ["free", "paid", "grossing"],
       "limit": 100,
       "detailsPerRun": 1000,

@@ -53,7 +53,8 @@ Việc cần kiểm chứng khi code (chưa ai xác nhận):
 - Phương án dự phòng cho Huawei: chỉ tra cứu những game đã thấy ở store khác.
 
 Quốc gia ban đầu (Google Play và iOS): us, jp, kr, tw, de, gb, fr, br, in,
-id, th, vn. iOS thêm cn. Danh sách nằm trong `crawler/config.json`.
+id, th, vn. iOS thêm cn. Từ 2026-12-27 cả hai thêm ca, au, mx, es, it, tr, sa,
+ph, my. Danh sách nằm trong `crawler/config.json`.
 
 ## 4. Dữ liệu
 

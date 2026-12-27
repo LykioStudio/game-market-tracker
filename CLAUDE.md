@@ -173,7 +173,10 @@ lại `node analyze.js`.
 Commit trong repo này dùng email ẩn danh của GitHub (đặt trong git config
 của riêng thư mục này), không dùng email cá nhân.
 
-Đã chốt: giữ nguyên danh sách quốc gia trong `PLAN.md`; chỉ theo dõi game;
+Đã chốt: từ 2026-12-27 Google Play và iOS theo dõi thêm 9 nước (ca, au, mx, es,
+it, tr, sa, ph, my; trọng số doanh thu của các nước này cũng là ước lượng thô của
+Claude); chưa thêm store nhỏ (Xiaomi, RuStore, QooApp, Tencent) để dữ liệu không
+bị loãng, chủ dự án nói có thể làm sau; chỉ theo dõi game;
 dashboard ở `market.lykiostudio.com` (xem mục 7 của `PLAN.md`).
 
 Lệnh hay dùng (chạy trong thư mục `crawler/`):

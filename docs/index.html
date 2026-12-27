@@ -332,6 +332,7 @@
 const COUNTRY = {
   us: 'Mỹ', jp: 'Nhật Bản', kr: 'Hàn Quốc', tw: 'Đài Loan', cn: 'Trung Quốc', de: 'Đức', gb: 'Anh',
   fr: 'Pháp', br: 'Brazil', in: 'Ấn Độ', id: 'Indonesia', th: 'Thái Lan', vn: 'Việt Nam',
+  ca: 'Canada', au: 'Úc', mx: 'Mexico', es: 'Tây Ban Nha', it: 'Ý', tr: 'Thổ Nhĩ Kỳ', sa: 'Ả Rập Xê Út', ph: 'Philippines', my: 'Malaysia',
   ww: 'Quốc tế',
 };
 const CHART = {
@@ -427,6 +428,20 @@ const FLAG = {
   id: () => stripes(['#ce1126', '#fff']),
   th: () => stripes(['#a51931', '#f4f5f8', '#2d2a4a', '#2d2a4a', '#f4f5f8', '#a51931']),
   vn: () => `<rect width="30" height="20" fill="#da251d"/><polygon points="${star(15, 10.5, 6)}" fill="#ffff00"/>`,
+  ca: () => '<rect width="30" height="20" fill="#d52b1e"/><rect x="7.5" width="15" height="20" fill="#fff"/><polygon points="15,3.5 16.6,6.6 19.6,6 18.8,9 20.8,10.6 16.4,13 15.5,16.5 14.5,16.5 13.6,13 9.2,10.6 11.2,9 10.4,6 13.4,6.6" fill="#d52b1e"/>',
+  au: () =>
+    '<rect width="30" height="20" fill="#012169"/><path d="M0 0L15 10M15 0L0 10M7.5 0v10M0 5h15" stroke="#fff" stroke-width="2.6"/>' +
+    '<path d="M7.5 0v10M0 5h15" stroke="#e4002b" stroke-width="1.5"/>' +
+    [[7.5, 15, 2.4], [22.5, 4, 1.5], [22.5, 16, 1.5], [18.8, 9, 1.5], [26, 8, 1.5]].map((s) => `<polygon points="${star(...s)}" fill="#fff"/>`).join(''),
+  mx: () => stripes(['#006847', '#fff', '#ce1126'], true) + '<circle cx="15" cy="10" r="2.6" fill="#8c6239"/>',
+  es: () => stripes(['#aa151b', '#f1bf00', '#f1bf00', '#aa151b']) + '<rect x="7" y="7.4" width="4" height="5.2" fill="#aa151b"/>',
+  it: () => stripes(['#009246', '#fff', '#ce2b37'], true),
+  tr: () => `<rect width="30" height="20" fill="#e30a17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.4" cy="10" r="4" fill="#e30a17"/><polygon points="${star(18, 10, 2.6)}" fill="#fff"/>`,
+  sa: () => '<rect width="30" height="20" fill="#006c35"/><path d="M8 6.5h14M9.5 9h11" stroke="#fff" stroke-width="1.5"/><path d="M8 13.5h14" stroke="#fff" stroke-width="1"/>',
+  ph: () => stripes(['#0038a8', '#ce1126']) + '<polygon points="0,0 16,10 0,20" fill="#fff"/><circle cx="5.4" cy="10" r="2.5" fill="#fcd116"/>',
+  my: () =>
+    stripes(Array.from({ length: 14 }, (_, i) => (i % 2 ? '#fff' : '#cc0001'))) + '<rect width="15" height="11.4" fill="#010066"/>' +
+    `<circle cx="6" cy="5.7" r="3.6" fill="#fc0"/><circle cx="7.1" cy="5.7" r="3" fill="#010066"/><polygon points="${star(10, 5.7, 2.4)}" fill="#fc0"/>`,
   ww: () =>
     '<rect width="30" height="20" fill="#2a78d6"/><g fill="none" stroke="#fff" stroke-width="1.2"><circle cx="15" cy="10" r="7"/>' +
     '<ellipse cx="15" cy="10" rx="3" ry="7"/><path d="M8 10h14"/></g>',

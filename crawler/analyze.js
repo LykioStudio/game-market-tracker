@@ -301,7 +301,7 @@ export function analyze() {
     const countries = cfg.countries.filter((c) => ranks[c]);
     const charts = cfg.charts.filter((c) => countries.some((cc) => ranks[cc][c]));
     const weekAgo = snaps.get(addDays(date, -7)) ?? (baseDate ? snaps.get(baseDate) : null);
-    const soft = softLaunch({ date, baseline, rows, snaps, usedApps, countryCount: cfg.countries.length });
+    const soft = softLaunch({ date, baseline, rows, snaps, usedApps, countryCount: cfg.countries.length, countryStart });
     const genres = genreTrends({ store, rows, baseRows: weekAgo, apps });
     history[store] = { current: rows, base: weekAgo };
     outputs.push({

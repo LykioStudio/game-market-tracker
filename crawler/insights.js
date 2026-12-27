@@ -10,7 +10,7 @@ const REVENUE_CHART = 'grossing';
 const REVENUE_KEEP = 300;
 
 // Game mới chỉ xuất hiện ở vài nước. Trả về [[id, [nước hiện tại], ngày, lý do, số nước lúc đầu]].
-export function softLaunch({ date, baseline, rows, snaps, usedApps, countryCount }) {
+export function softLaunch({ date, baseline, rows, snaps, usedApps, countryCount, countryStart }) {
   if (countryCount < 5) return []; // store chỉ có 1-2 vùng thì khái niệm này vô nghĩa
   const releasedFrom = addDays(date, -SOFT_RELEASE_DAYS);
   const seenFrom = addDays(date, -SOFT_SEEN_DAYS);
@@ -34,13 +34,18 @@ export function softLaunch({ date, baseline, rows, snaps, usedApps, countryCount
         (today.get(r.app_id) ?? today.set(r.app_id, new Set()).get(r.app_id)).add(r.country);
       }
     }
-    for (const [appId, set] of today) first.set(appId, set.size);
+    for (const [appId, set] of today) first.set(appId, { n: set.size, d });
   }
   const out = [];
   for (const [appId, [why, when]] of candidates) {
     const countries = [...(now.get(appId) ?? [])];
     if (!countries.length) continue;
-    const started = first.get(appId) ?? countries.length;
+    // Nước được thêm vào danh sách theo dõi sau ngày game xuất hiện: không biết lúc đầu game đã
+    // có ở đó chưa. Chỉ coi là đang lan ra khi số nước tăng ở những nước đã theo dõi từ trước.
+    const seen = first.get(appId);
+    const late = seen ? countries.filter((c) => (countryStart?.get(c) ?? '') > seen.d).length : 0;
+    const grew = seen && countries.length - late > seen.n;
+    const started = !seen ? countries.length : grew ? seen.n : seen.n + late;
     if (Math.min(started, countries.length) <= SOFT_MAX_COUNTRIES) out.push([appId, countries, when, why, started]);
   }
   return out.sort((a, b) => b[2].localeCompare(a[2]));
@@ -94,7 +99,15 @@ function scores(storeRows, weights, groupOf) {
 export function revenueTable({ current, base, weights, groupOf, apps, onChart }) {
   const now = scores(current, weights, groupOf);
   if (!now.length) return [];
-  const before = base ? scores(base, weights, groupOf) : null;
+  // Nước chưa có dữ liệu ở mốc so sánh (mới thêm vào) thì mượn bảng hiện tại, để thứ hạng chỉ
+  // đổi vì game lên xuống chứ không phải vì danh sách nước dài ra.
+  const filled = {};
+  for (const store of base ? REVENUE_STORES : []) {
+    const old = base[store] ?? [];
+    const had = new Set(old.filter((r) => r.chart === REVENUE_CHART).map((r) => r.country));
+    filled[store] = [...old, ...(current[store] ?? []).filter((r) => !had.has(r.country))];
+  }
+  const before = base ? scores(filled, weights, groupOf) : null;
   const prevRank = new Map((before ?? []).map((t, i) => [t.group, i + 1]));
   const top = now[0].total;
   const pct = (v) => Math.round((v / top) * 1000) / 10;
