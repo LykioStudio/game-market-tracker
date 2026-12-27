@@ -8,20 +8,8 @@ const RECENT_DAYS = 30; // feed đôi khi trả cả app cũ; phát hành lâu h
 // Các số thay đổi nhanh trong mấy ngày đầu: gặp lại game đã biết thì ghi đè bằng số mới.
 const LIVE_FIELDS = ['installs', 'score', 'ratings', 'updated'];
 
-// Game vừa lên store mà sau RECENT_DAYS ngày vẫn chưa vào bảng xếp hạng nào thì xoá khỏi
-// apps.json, nếu không mỗi tháng file này thêm vài chục nghìn dòng. Trả về số game đã xoá.
-export function pruneReleases(apps, date) {
-  const cutoff = addDays(date, -RECENT_DAYS);
-  let removed = 0;
-  for (const [key, a] of Object.entries(apps)) {
-    if (a.via !== 'new' || a.charted) continue;
-    if ((isoDate(a.released) ?? a.first_seen ?? '') < cutoff && (a.first_seen ?? '') < cutoff) {
-      delete apps[key];
-      removed++;
-    }
-  }
-  return removed;
-}
+// Không xoá game nào khỏi apps.json, kể cả game chưa từng vào bảng: chủ dự án cần giữ
+// toàn bộ dữ liệu để phân tích.
 
 // Trả về { found, upcoming, errors } hoặc null nếu không nguồn nào bật. Sửa trực tiếp `apps`.
 export async function checkNewReleases({ config, apps, status, date, sources, only, countries }) {
@@ -29,9 +17,6 @@ export async function checkNewReleases({ config, apps, status, date, sources, on
   const recentFrom = addDays(date, -RECENT_DAYS);
   const out = { found: 0, upcoming: 0, errors: [] };
   let ran = false;
-
-  const removed = pruneReleases(apps, date);
-  if (removed) console.log(`[releases] xoá ${removed} game lên store đã quá ${RECENT_DAYS} ngày mà chưa vào bảng nào`);
 
   for (const source of sources) {
     const sourceCfg = config.sources[source.id];

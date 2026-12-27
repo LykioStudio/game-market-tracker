@@ -12,6 +12,10 @@ cứ việc gì: kiến trúc, cấu trúc dữ liệu và lộ trình nằm ở
 - Node.js, ít dependency. Mỗi store một file trong `crawler/sources/`.
 - Một nguồn lỗi không được làm dừng cả lượt chạy; ghi lỗi vào `data/status.json`.
 - `data/snapshots/` chỉ thêm, không sửa file của ngày cũ.
+- Không tự động xoá dữ liệu đã thu thập (kể cả game trong `data/apps.json`):
+  chủ dự án cần giữ hết để phân tích. `apps.json` 22 MB ngày 2026-12-27, tăng
+  khoảng 0,6 MB mỗi ngày; GitHub chặn file trên 100 MB nên phải tách file
+  trước khoảng tháng 4/2027.
 - Không commit token hay secret. Token Telegram nằm trong GitHub Secrets;
   khi chạy local thì đọc từ file `.env` (đã có trong `.gitignore`).
 - Giữ tần suất request thấp, có độ trễ giữa các request.
@@ -115,8 +119,8 @@ muốn thấy game mới hoàn toàn, kể cả 0 lượt tải. APK API giờ g
 `windowDays` 3 và `minInstalls` 0 (các con số 10 ngày, 1.000 lượt tải và 351
 game ở đoạn trên là của cấu hình cũ). Game `via: "new"` không còn nằm trong
 tab Game mới mà ghi ra `docs/data/new/{store}.json` (14 ngày gần nhất, tải
-khi mở tab). `pruneReleases` trong `releases.js` xoá game `new` quá 30 ngày
-chưa vào bảng nào; `run.js` đánh dấu `charted` cho game `new` đã vào bảng.
+khi mở tab). Hàm `pruneReleases` (xoá game `new` quá 30 ngày) đã bỏ ngày
+2026-12-27, trước khi kịp xoá game nào; `run.js` vẫn đánh dấu `charted` cho game `new` đã vào bảng.
 Không lọc thì Google Play có khoảng 1.000 game mới mỗi ngày (Puzzle khoảng
 200), mỗi lần gọi chỉ trả 100 game mới nhất nên thể loại đông không lấy được
 hết. Đã chạy thật trên bản sao dữ liệu và xem trên trình duyệt; chưa chạy
@@ -141,6 +145,13 @@ khung chờ khi tải, nút Tự động/Sáng/Tối (localStorage `gmt-theme`, 
 `data-theme` trên thẻ `html`), logo và favicon SVG, hàng tiêu đề bảng dính khi cuộn
 (trên 900px) và bấm tiêu đề cột để sắp xếp (lần 3 về thứ tự gốc). Gói 3 (tính năng
 mới) chỉ mới đề xuất, chưa làm.
+
+Tab Nhà phát hành (2026-12-27): cột "Đang trên bảng", "Cao nhất" (kèm ngày), "Từng
+lên bảng"; giữ cả nhà phát hành hôm nay không còn game nào. Bấm tên mở danh sách
+game của họ (tham số `dev` trên đường dẫn), gồm cả game đã rớt. Lịch sử do
+`pubhistory.js` tính từ toàn bộ snapshot (không giới hạn 90 ngày), ghi ra
+`docs/data/pubs/{store}.json`, chỉ tải khi mở tab. TapTap và Huawei không có tên
+nhà phát hành nên tab trống.
 
 Để thử trên dữ liệu nhiều ngày mà không đụng dữ liệu thật: sao chép `data/`,
 `crawler/config.json`, `docs/index.html` sang thư mục khác, đặt `GMT_ROOT`

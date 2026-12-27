@@ -155,9 +155,8 @@ Bắt game mới sớm hơn (thêm 2026-11-28, đã có code):
    chỉ tải khi mở tab. Google Play có khoảng 1.000 game mới mỗi ngày, nên:
    thể loại đông (Puzzle khoảng 200 game mỗi ngày) chỉ lấy được 100 game mới
    nhất mỗi lần gọi; lượt tải chỉ được cập nhật khi API còn trả game đó (3
-   ngày đầu); game `new` quá 30 ngày mà chưa từng vào bảng nào thì
-   `pruneReleases` xoá khỏi `apps.json` (game đã vào bảng được đánh dấu
-   `charted` và giữ lại).
+   ngày đầu). Từ 2026-12-27 không xoá game nào khỏi `apps.json`, kể cả game
+   chưa từng vào bảng (chủ dự án cần đủ dữ liệu để phân tích).
 
 ## 6. Lộ trình
 

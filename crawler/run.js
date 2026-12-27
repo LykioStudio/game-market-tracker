@@ -66,7 +66,7 @@ function mergeApps(storeId, found, via) {
       ...clean,
       country: old?.country ?? info.country,
     };
-    // Game vừa lên store nay đã vào bảng xếp hạng: đánh dấu để releases.js không xoá nó.
+    // Game vừa lên store nay đã vào bảng xếp hạng: ghi lại ngày vào bảng lần đầu.
     if (old?.via === 'new' && !old.charted) apps[key].charted = date;
   }
 }

@@ -10,6 +10,7 @@ import {
 import { buildMatches } from './match.js';
 import { softLaunch, genreTrends, revenueTable } from './insights.js';
 import { scorecard, SCORE_DAYS } from './newgames.js';
+import { publisherHistory } from './pubhistory.js';
 
 const HISTORY_DAYS = 90; // số ngày lịch sử đưa lên dashboard cho trang chi tiết
 const NEW_SEEN_DAYS = 7; // "game mới": lần đầu thấy trong 7 ngày
@@ -291,6 +292,10 @@ export function analyze() {
     // Bảng điểm chỉ có nghĩa với store có bảng Miễn phí theo nước.
     const score = cfg.charts.includes('free') ? scorecard({ date, snaps, genreSnaps, launches }) : [];
     for (const e of score) infoOf(e.id);
+
+    // Lịch sử nhà phát hành ghi ra file riêng, dashboard chỉ tải khi mở tab "Nhà phát hành".
+    const known = (id) => Boolean(usedApps[id] ?? extraApps[id]);
+    writeJson(path.join(OUT, 'pubs', `${store}.json`), publisherHistory({ store, date, allDates, snaps, apps, known }), false);
 
     // Giữ thứ tự quốc gia và bảng như trong config.
     const countries = cfg.countries.filter((c) => ranks[c]);

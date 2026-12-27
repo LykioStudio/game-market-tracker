@@ -151,6 +151,7 @@
   tbody tr:hover { background: var(--hover); }
   .rank { width: 48px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
   .gcell { width: 100%; max-width: 0; min-width: 190px; }
+  .gcell.pub { width: 38%; }
   #list > .card { overflow-x: auto; }
   .game { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .game img { width: 44px; height: 44px; border-radius: 10px; flex: none; background: var(--line); }
@@ -228,6 +229,7 @@
     tbody tr:has(> td.gcell) > td.genre::before { content: none !important; }
     td.rank + td.gcell + td { margin-left: 82px; }
     td.gcell:first-child + td { margin-left: 48px; }
+    td.rank + td.gcell.pub + td { margin-left: 36px; }
   }
 
   /* Gói 2: chi tiết trình bày. */
@@ -345,7 +347,7 @@ const VIEW = {
 const ALL_VIEW = { revenue: 'Điểm doanh thu', watch: 'Đang theo dõi' };
 const ALL = 'all'; // tab tổng hợp nhiều store
 const STATUS = { ok: 'chạy tốt', partial: 'lỗi một phần', error: 'lỗi' };
-const KEYS = ['store', 'view', 'chart', 'country', 'genre', 'app'];
+const KEYS = ['store', 'view', 'chart', 'country', 'genre', 'app', 'dev'];
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -559,7 +561,7 @@ function showLoading(which) {
 // Sắp xếp theo cột: bấm tiêu đề cột lần 1, lần 2 đảo chiều, lần 3 về thứ tự gốc.
 // Chỉ sắp xếp các dòng đang hiện trên trang, không đổi dữ liệu.
 let sortBy = null;
-const pageKey = () => (state.store === ALL ? 'all:' + state.view : `${state.store}:${state.view}:${state.chart}`);
+const pageKey = () => (state.store === ALL ? 'all:' + state.view : `${state.store}:${state.view}:${state.chart}:${state.dev ? 'dev' : ''}`);
 const numericTh = (th) => th.classList.contains('num') || th.classList.contains('delta') || th.classList.contains('rank');
 const sortableTh = (th) => th.textContent.trim() && !th.classList.contains('spark');
 function cellValue(td, numeric) {
@@ -586,7 +588,8 @@ function applySort() {
   const numeric = numericTh(ths[on.col]);
   const rows = [...$('rows').children];
   const fixed = rows.filter((r) => r.querySelector('[data-more]') || r.classList.contains('sk'));
-  const body = rows.filter((r) => !fixed.includes(r));
+  const lead = rows.filter((r) => r.classList.contains('lead')); // dòng tóm tắt đầu bảng, luôn ở trên cùng
+  const body = rows.filter((r) => !fixed.includes(r) && !lead.includes(r));
   const val = new Map(body.map((r) => [r, cellValue(r.children[on.col], numeric)]));
   body.sort((a, b) => {
     const x = val.get(a), y = val.get(b);
@@ -594,7 +597,7 @@ function applySort() {
     const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'vi');
     return on.dir === 'asc' ? c : -c;
   });
-  $('rows').append(...body, ...fixed);
+  $('rows').append(...lead, ...body, ...fixed);
 }
 function pickSort(th) {
   const ths = [...$('head').querySelectorAll('th')];
@@ -615,6 +618,7 @@ function pickSort(th) {
 function labelCells() {
   const names = [...$('head').querySelectorAll('th')].map((th) => th.textContent.trim());
   for (const tr of $('rows').children) {
+    if (tr.classList.contains('lead')) continue;
     [...tr.children].forEach((td, i) => {
       if (names[i] && !td.classList.contains('gcell') && !(i === 0 && td.classList.contains('rank'))) td.dataset.label = names[i];
     });
@@ -717,6 +721,7 @@ async function route() {
   if (!data.charts.includes(state.chart)) state.chart = data.charts[0];
   if (!data.countries.includes(state.country)) state.country = data.countries[0];
   if (state.app && !data.apps[state.app]) delete state.app;
+  if (state.view !== 'publishers') delete state.dev;
 
   $('country').innerHTML = data.countries
     .map((c) => `<option value="${esc(c)}">${esc(countryName(c))}</option>`)
@@ -754,7 +759,7 @@ function storeTabs() {
   $('stores').hidden = false;
   const items = index.stores.map((s) => [s.id, s.name, hasView(s.id, state.view) ? '' : `${s.name} không có mục này`]);
   segment($('stores'), items, state.store, (id) => {
-    location.hash = hashFor({ store: id, app: '' });
+    location.hash = hashFor({ store: id, app: '', dev: '' });
   });
   for (const b of $('stores').children) b.insertAdjacentHTML('afterbegin', storeDot(b.dataset.id));
 }
@@ -848,7 +853,7 @@ async function renderWatch() {
 
 function renderList() {
   storeTabs();
-  $('ptitle').textContent = VIEW[state.view];
+  $('ptitle').textContent = state.dev || VIEW[state.view];
   for (const id of ['country', 'genre']) $(id).hidden = false;
   // Chỉ hiện những bảng mà nước đang chọn có dữ liệu.
   const avail = data.charts.filter((c) => data.ranks[state.country]?.[c]);
@@ -859,7 +864,7 @@ function renderList() {
   $('traction').hidden = $('order').hidden = state.view !== 'store';
   $('genre').hidden = state.view === 'genres';
   $('q').placeholder =
-    state.view === 'genres' ? 'Lọc thể loại' : state.view === 'publishers' ? 'Lọc nhà phát hành' : 'Lọc theo tên game hoặc nhà phát hành';
+    state.view === 'genres' ? 'Lọc thể loại' : state.view === 'publishers' ? (state.dev ? 'Lọc theo tên game' : 'Lọc nhà phát hành') : 'Lọc theo tên game hoặc nhà phát hành';
 
   const q = $('q').value.trim().toLowerCase();
   const keep = (id) => {
@@ -962,34 +967,107 @@ function renderList() {
       );
     });
   } else if (state.view === 'publishers') {
-    // Gom mọi bảng của nước đang chọn theo nhà phát hành.
-    const byDev = new Map();
-    for (const chart of data.charts) {
-      (data.ranks[state.country]?.[chart] ?? []).forEach(([id], i) => {
-        const dev = data.apps[id].d;
-        if (!dev) return;
-        const p = byDev.get(dev) ?? byDev.set(dev, { dev, games: new Map() }).get(dev);
-        const best = p.games.get(id);
-        if (!best || i + 1 < best.rank) p.games.set(id, { rank: i + 1, chart });
-      });
+    // Lịch sử (số game cao nhất, game đã rớt bảng) nằm ở file riêng, chỉ tải khi mở tab này.
+    const key = `pubs/${state.store}`;
+    const past = cache[key];
+    if (!past) {
+      const storeId = state.store;
+      loadStore(key)
+        .catch(() => (cache[key] = { since: '', apps: {}, countries: {} }))
+        .then(() => {
+          if (state.store === storeId && state.view === 'publishers' && !state.app) renderList();
+        });
+      html.push(skeletonRows(8));
+    } else {
+      // Game đang trên bảng: gom mọi bảng của nước đang chọn theo nhà phát hành.
+      const byDev = new Map();
+      const devOf = (dev) => byDev.get(dev) ?? byDev.set(dev, { dev, games: new Map(), gone: [], peak: 0, peakDate: '' }).get(dev);
+      for (const chart of data.charts) {
+        (data.ranks[state.country]?.[chart] ?? []).forEach(([id], i) => {
+          const dev = data.apps[id].d;
+          if (!dev) return;
+          const p = devOf(dev);
+          const best = p.games.get(id);
+          if (!best || i + 1 < best.rank) p.games.set(id, { rank: i + 1, chart });
+        });
+      }
+      for (const [dev, [peak, peakDate, gone]] of Object.entries(past.countries[state.country] ?? {})) {
+        const p = devOf(dev);
+        // Phòng khi hai file lệch lượt chạy: game đang trên bảng thì không tính là đã rớt.
+        Object.assign(p, { peak, peakDate, gone: gone.filter(([id]) => !p.games.has(id)) });
+      }
+      // Game đã rớt có thể không còn trong data.apps: khi đó lấy tên, icon từ file lịch sử.
+      const goneInfo = (id) => {
+        const a = data.apps[id];
+        if (a) return a;
+        const [n, g, i, u] = past.apps[id] ?? [id, '', '', ''];
+        return { n, g, i, u };
+      };
+      const since = past.since ? dmy(past.since) : 'ngày đầu có dữ liệu';
+      const rankText = (rank, chart) => `#${rank} ${esc(CHART[chart] ?? chart)}`;
+
+      if (state.dev) {
+        const p = byDev.get(state.dev) ?? { games: new Map(), gone: [], peak: 0 };
+        hint = `Mọi game của ${state.dev} từng lên bảng xếp hạng tại ${where} từ ${since}. Game đang trên bảng xếp trước, game đã rớt xếp sau (rớt gần đây nhất lên đầu).`;
+        head = '<th>Game</th><th class="genre">Thể loại</th><th>Tình trạng</th><th class="num">Hạng</th>';
+        total = p.games.size + p.gone.length;
+        const match = (n, g) => (!state.genre || g === state.genre) && (!q || n.toLowerCase().includes(q));
+        html.push(
+          `<tr class="lead"><td colspan="4" style="white-space:normal"><a class="back" href="${esc(hashFor({ dev: '' }))}" data-dev>← Tất cả nhà phát hành</a> ` +
+            `<span class="note">Đang trên bảng: ${p.games.size}${p.peak ? ` · Cao nhất: ${p.peak} (${dmy(p.peakDate)})` : ''} · Từng lên bảng: ${total}</span></td></tr>`
+        );
+        let shown = 0;
+        for (const [id, best] of [...p.games].sort((a, b) => a[1].rank - b[1].rank)) {
+          const a = data.apps[id];
+          if (!match(a.n, a.g)) continue;
+          shown++;
+          html.push(
+            `<tr>${gameCell(id)}<td class="genre">${genreTag(a.g)}</td><td class="note"><span class="badge k-up">ĐANG TRÊN BẢNG</span></td>` +
+              `<td class="num" data-v="${best.rank}">${rankText(best.rank, best.chart)}</td></tr>`
+          );
+        }
+        for (const [id, last, rank, chart] of [...p.gone].sort((a, b) => b[1].localeCompare(a[1]) || a[2] - b[2])) {
+          const a = goneInfo(id);
+          if (!match(a.n, a.g)) continue;
+          shown++;
+          // Không có trang chi tiết thì mở trang của game trên store.
+          const url = safeUrl(a.u || (state.store === 'gplay' ? 'https://play.google.com/store/apps/details?id=' + encodeURIComponent(id) : ''));
+          const cell = data.apps[id]
+            ? gameCell(id)
+            : '<td class="gcell"><div class="game">' + iconHtml(safeUrl(a.i), a.n) +
+              `<div class="info"><div class="name">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(a.n)} ↗</a>` : esc(a.n)}</div>` +
+              `<div class="dev">${esc(state.dev)}</div></div></div></td>`;
+          html.push(
+            `<tr>${cell}<td class="genre">${genreTag(a.g)}</td><td class="note"><span class="badge k-down">ĐÃ RỚT</span> thấy lần cuối ${dmy(last)}</td>` +
+              `<td class="num note" data-v="${rank}">tốt nhất ${rankText(rank, chart)}</td></tr>`
+          );
+        }
+        countText = `${shown}/${total} game`;
+      } else {
+        const list = [...byDev.values()]
+          .map((p) => ({ ...p, ever: p.games.size + p.gone.length, top: [...p.games].sort((a, b) => a[1].rank - b[1].rank)[0] }))
+          .sort((a, b) => b.games.size - a.games.size || (a.top?.[1].rank ?? 0) - (b.top?.[1].rank ?? 0) || b.ever - a.ever || b.peak - a.peak);
+        hint = list.length
+          ? `"Đang trên bảng" là số game có mặt trên các bảng tại ${where} hôm nay. "Cao nhất" là lúc nhiều game trên bảng nhất, kèm ngày đạt được. ` +
+            `"Từng lên bảng" là tổng số game đã thấy từ ${since}. Bấm vào tên để xem mọi game, kể cả game đã rớt.`
+          : 'Store này không cung cấp tên nhà phát hành.';
+        head = '<th class="rank">#</th><th>Nhà phát hành</th><th class="num">Đang trên bảng</th><th class="num">Cao nhất</th><th class="num">Từng lên bảng</th><th>Game hạng cao nhất</th>';
+        total = list.length;
+        list.forEach((p, i) => {
+          if (q && !p.dev.toLowerCase().includes(q)) return;
+          if (state.genre && ![...p.games.keys()].some((id) => data.apps[id].g === state.genre) && !p.gone.some(([id]) => goneInfo(id).g === state.genre)) return;
+          const best = p.top
+            ? `${esc(data.apps[p.top[0]].n)} · ${rankText(p.top[1].rank, p.top[1].chart)}`
+            : '<span class="flat">Hôm nay không còn game trên bảng</span>';
+          html.push(
+            `<tr><td class="rank">${i + 1}</td><td class="gcell pub"><div class="name"><a class="back" href="${esc(hashFor({ dev: p.dev }))}" data-dev>${esc(p.dev)}</a></div></td>` +
+              `<td class="num"><b>${p.games.size}</b></td>` +
+              `<td class="num" data-v="${p.peak || ''}">${p.peak ? `<b>${p.peak}</b> <span class="flat">(${dm(p.peakDate)})</span>` : '–'}</td>` +
+              `<td class="num">${p.ever}</td><td class="note" style="white-space:normal">${best}</td></tr>`
+          );
+        });
+      }
     }
-    const list = [...byDev.values()]
-      .map((p) => ({ ...p, top: [...p.games.entries()].sort((a, b) => a[1].rank - b[1].rank) }))
-      .sort((a, b) => b.games.size - a.games.size || a.top[0][1].rank - b.top[0][1].rank);
-    hint = list.length
-      ? `Nhà phát hành xếp theo số game đang có mặt trên các bảng tại ${where}. Bấm vào tên để xem các game của họ.`
-      : 'Store này không cung cấp tên nhà phát hành.';
-    head = '<th class="rank">#</th><th>Nhà phát hành</th><th class="num">Số game</th><th>Game hạng cao nhất</th>';
-    total = list.length;
-    list.forEach((p, i) => {
-      if (q && !p.dev.toLowerCase().includes(q)) return;
-      if (state.genre && ![...p.games.keys()].some((id) => data.apps[id].g === state.genre)) return;
-      const [bestId, best] = p.top[0];
-      html.push(
-        `<tr><td class="rank">${i + 1}</td><td><a class="back" href="#" data-dev="${esc(p.dev)}">${esc(p.dev)}</a></td>` +
-          `<td class="num"><b>${p.games.size}</b></td><td class="note" style="white-space:normal">${esc(data.apps[bestId].n)} · #${best.rank} ${esc(CHART[best.chart] ?? best.chart)}</td></tr>`
-      );
-    });
   } else if (state.view === 'soft') {
     hint = 'Ứng viên soft launch: game miễn phí mới ra (60 ngày) hoặc mới xuất hiện (30 ngày) mà chỉ có mặt ở tối đa 3 nước. Danh sách này không lọc theo quốc gia.';
     head = '<th>Game</th><th class="genre">Thể loại</th><th>Đang có ở</th><th class="num">Lúc đầu</th><th class="num">Ngày</th>';
@@ -1113,16 +1191,13 @@ function renderList() {
       renderList();
       return;
     }
-    const a = e.target.closest('a[data-dev]');
-    if (!a) return;
-    e.preventDefault();
-    $('q').value = a.dataset.dev;
-    set({ view: 'ranks' });
+    // Mở hoặc rời trang của một nhà phát hành: bỏ chữ đang lọc, vì ô lọc đổi từ tên hãng sang tên game.
+    if (e.target.closest('a[data-dev]')) $('q').value = '';
   };
   if (state.view === 'ranks') drawSparks();
   labelCells();
   setHint(hint);
-  const unit = state.view === 'genres' ? 'thể loại' : state.view === 'publishers' ? 'nhà phát hành' : 'game';
+  const unit = state.view === 'genres' ? 'thể loại' : state.view === 'publishers' && !state.dev ? 'nhà phát hành' : 'game';
   $('count').textContent = countText ?? (total ? `${html.length}/${total} ${unit}` : '');
   $('empty').hidden = html.length > 0;
   $('empty').textContent = emptyText ?? (total
